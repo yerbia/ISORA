@@ -20,9 +20,7 @@ import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
-import { linkTokenFromSearch, stripLinkFromUrl } from '../lib/device-link.js'
 import { loadRemote, chooseLocal, forgetRemote, connect, normalizeServerUrl, renewToken } from '../lib/remote.js'
-import { loadCfAccess } from '../lib/cf-access.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
 import { RTL_LANGS } from '../lib/i18n-core.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
@@ -1605,7 +1603,7 @@ export const useStore = create((set, get) => {
       // A successful Supabase/API bootstrap replaces any stale 401 left by a previous
       // server-cookie session. Clear that transient warning so Account reflects the live session.
       setSync(u
-        ? { held: adoptHold, auth: false, offline: false, lastError: null, pending: false }
+        ? { held: adoptHold, auth: false, offline: false, lastError: null, pending: false, ...(MOBILE ? { server: CLOUD_API_URL || SUPABASE_URL || null } : {}) }
         : { held: adoptHold })
     },
 
@@ -1890,11 +1888,13 @@ export const useStore = create((set, get) => {
       // device was paired to a server ("connect to my server" mode, lib/remote.js), in which
       // case it behaves exactly like the signed-in web flow below, straight from here.
       if (MOBILE) {
-        const remote = await loadRemote()
         await initSupabaseMobileAuth()
         const sbSession = await import('../lib/api.js').then(m => m.currentSupabaseSession?.()).catch(() => null)
-        // Before the first request: a server behind Cloudflare Access answers nothing without it.
-        await loadCfAccess({ pairedBase: remote?.mode === 'remote' ? remote.base : '' })
+        // Supabase is the only Android account system. Ignore saved legacy pairing credentials;
+        // do not delete their files or the locally mirrored training data.
+        setRemoteAuth('', null)
+        remoteSession = null
+        pairedBase = null
         set({ coachLocal: coachDeviceSettings(await loadCoachDevice()) })
         if (sbSession?.access_token) {
           // Cloud Android talks to the Entren.ar API for auth, state and Coach routes. Supabase
@@ -1903,8 +1903,10 @@ export const useStore = create((set, get) => {
           await restoreFromMirror({ user: { id: sbSession.user.id } })
           try {
             const me = await api('/api/me')
-            get().setUser(me.user)
+            const adoptingAccount = !get().user || get().user.id !== me.user.id || get().isGuest()
+            get().setUser(me.user, adoptingAccount ? { adopt: true } : {})
             await get().loadConfig()
+            if (adoptingAccount) await get().adoptProfile(async () => true)
             if (adoptOwed()) {
               finishBoot()
               get().resumeAdoption().then(() => syncReminder(get().S))
@@ -1920,53 +1922,6 @@ export const useStore = create((set, get) => {
           finishBoot({ needsMobileOnboarding: false })
           return
         }
-        if (remote?.mode === 'remote') {
-          remoteSession = remote
-          remoteSessionChecked = Date.now()
-          setRemoteAuth(remote.base, remote.token)
-          pairedBase = remote.base || null
-          setSync({ server: pairedBase })
-          await restoreFromMirror(remote)
-          try {
-            const me = await api('/api/me')   // also catches a token revoked elsewhere (sign out everywhere)
-            if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
-            // A token past half its life comes back renewed: kept, it never runs out on a phone
-            // that is used at all.
-            if (typeof me.token === 'string' && me.token) {
-              await renewToken(remoteSession, me.token)
-              remoteSession = { ...remoteSession, token: me.token }
-            }
-            get().setUser(me.user)
-            // The paired server's /api/config, the same one the web boot reads: without it the
-            // phone never learned whether the server offers the Coach and told everyone "your
-            // server has no Coach enabled" — with the admin looking at a green test.
-            await get().loadConfig()
-            // Closed with the pairing's question still open: asked again, and nothing is pulled
-            // or pushed until it is answered — this copy may still be the one from before pairing.
-            if (adoptOwed()) {
-              syncReminder(get().S)
-              finishBoot()
-              // The adoption applies what the pull would have (its stash included); the reminder
-              // then follows the copy it settled on.
-              get().resumeAdoption().then(() => syncReminder(get().S))
-              return
-            }
-            await get().pullState()
-            if (!get().sync.lastError) await applyStash()   // only once the server really answered
-          } catch (e) {
-            // Whatever the answer — no network, a server error, a token the server no longer
-            // accepts — the pairing, this copy and the account all stay, and what is owed stays
-            // owed. A refused token used to unpair the phone on the spot while it went on showing
-            // the account: every change after that "synced" into the app's own files (see
-            // lib/api.js) and was gone on the next Disconnect. Now the screens say the server
-            // refuses this phone, and pairing it again merges what it kept.
-            get().setUser(remote.user || get().user)
-            failed(e, { pending: owes() })
-          }
-          syncReminder(get().S)
-          finishBoot()
-          return
-        }
         const saved = await nativeLoad()
         const S = get().S
         if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
@@ -1974,21 +1929,16 @@ export const useStore = create((set, get) => {
         } else if (hasData(S)) {
           nativePersist(true)   // first run after an update from a file-less version: seed the mirror
         }
-        if (get().user) {
-          // A phone that lost its pairing to a refused token under an earlier version: that boot
-          // dropped the pairing file — address and token with it — but not the account, and every
-          // push since "landed" on the WebView's own asset server. No other path leaves an
-          // account in local mode (Disconnect and "keep it on this phone" both leave none), so
-          // this is that phone. What it holds stays owed, and the screens say it has to be paired
-          // again; the address is gone, so pairing asks for it.
-          markOwed(true)
-          failed({ status: 0, code: 'not-paired' }, { pending: true })
-        } else get().setGuest(true)
+        if (get().user) get().setUser(null)
+        // New installations can meet Trino before creating an account. Existing local data is
+        // retained and the sign-in screen can associate it with the selected Supabase account.
+        const owner = localStorage.getItem('gym_owner')
+        get().setGuest(!owner && !get().S.onboarded)
         syncReminder(get().S)
         // Only a genuinely first launch — nothing chosen yet and nothing to lose either — offers
         // the choice. Picking local (even with no data yet) persists that choice below and this
         // never asks again.
-        finishBoot({ needsMobileOnboarding: !remote && !hasData(get().S) })
+        finishBoot({ needsMobileOnboarding: false })
         return
       }
       // Demo build (GitHub Pages): no backend at all — seed once, stay in guest mode.
@@ -2001,11 +1951,6 @@ export const useStore = create((set, get) => {
         finishBoot()
         return
       }
-      // Opened from a device-link QR code (#95): the code comes off the address at once — a reload,
-      // a bookmark or a shared screenshot of the address bar must not carry it around — and waits
-      // here for the sheet that redeems it (App.jsx, components/Passkeys.jsx).
-      const linkCode = linkTokenFromSearch(window.location.search)
-      if (linkCode) { stripLinkFromUrl(); set({ linkCode }) }
       // Guests never authenticate, so an instance that turned guest mode off has no request to
       // refuse — the only way the switch reaches someone already inside is here, on their next
       // boot. Ending the session needs a positive `allow_guest: false`; see lib/guest.js for why

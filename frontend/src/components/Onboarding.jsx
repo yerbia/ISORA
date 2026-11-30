@@ -4,6 +4,7 @@ import { useUI } from '../store/useUI.js'
 import { t, getLang } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.js'
 import { MOBILE } from '../lib/mobile.js'
+import { CLOUD_API_URL } from '../lib/api.js'
 import { newProfile } from '../lib/equipment.js'
 import { cleanProfile } from '../lib/profile.js'
 import { SCRIPT, normalizeProfile, scriptedFocus, pickPlan, resumeScript, unitHint, planShape } from '../lib/onboarding.js'
@@ -38,7 +39,7 @@ function OnboardingAccountSheet({ close, onDone, initialMode = 'signup' }) {
 }
 
 export default function Onboarding() {
-  const show = useStore(s => !MOBILE && ((!s.S.onboarded && !s.S.routines.length && !s.S.workouts.length && !s.S.active) || s.S.onboardingOfferLogin))
+  const show = useStore(s => s.ready && !s.sync?.held && !(s.user && s.sync?.lastError) && ((!s.S.onboarded && !s.S.routines.length && !s.S.workouts.length && !s.S.active) || s.S.onboardingOfferLogin))
   return show ? <OnboardingChat /> : null
 }
 
@@ -153,7 +154,7 @@ function OnboardingChat() {
       for (let attempt = 0; attempt < 2 && !data; attempt++) {
         if (attempt) await new Promise(res => setTimeout(res, 1200))
         try {
-          const r = await fetch('/api/coach-chat', {
+          const r = await fetch((MOBILE ? CLOUD_API_URL : '') + '/api/coach-chat', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ messages: history.current, known: known.current, declined: declined.current }),
           })
@@ -227,7 +228,7 @@ function OnboardingChat() {
       if (gear) { s.equipProfiles = [...(s.equipProfiles || []), gear]; s.equipFilterOn = true; s.activeEquipId = gear.id }
       s.onboarded = true
       s.onboardingDraft = { result: p, applied: true }
-      s.onboardingOfferLogin = true
+      s.onboardingOfferLogin = !useStore.getState().user
     })
     loadStarterPlan(pickPlan(p), gear, planShape(p))
     update(s => { s.cycling = seedCycling(s, true) })   // Variation Cycling, on from day one (lib/cycling.js)
@@ -283,7 +284,7 @@ function OnboardingChat() {
         <div className="ob-card-plan">{PLAN_COPY[pickPlan(result)]().name} · {t('{0} days a week', result.daysPerWeek)}</div>
         {result.focusAreas.length > 0 && <div className="ob-areas">{result.focusAreas.map(a => <span key={a}>{a}</span>)}</div>}
         {!applied && <Button variant="primary" icon="check" onClick={apply}>{t('Set me up')}</Button>}
-        {applied && <>
+        {applied && !useStore.getState().user && <>
           <Button variant="primary" onClick={openAccount}>{t('Create an account to save your progress')}</Button>
           <Button variant="ghost" onClick={continueAsGuest}>{t('Continue as guest')}</Button>
         </>}
@@ -298,12 +299,12 @@ function OnboardingChat() {
         <input value={draft} onChange={e => setDraft(e.target.value)} placeholder={t('Message')} aria-label={t('Message')} maxLength={300} enterKeyHint="send" />
         <button type="submit" className="ob-send" disabled={!draft.trim() || busy} aria-label={t('Send')}><Icon name="arrowUp" /></button>
       </form>
-      {restoring
+      {!MOBILE && (restoring
         ? <form className="ob-restore" onSubmit={e => { e.preventDefault(); restore(new FormData(e.currentTarget).get('code')) }}>
           <input name="code" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" aria-label={t('Recovery code')} autoCapitalize="characters" autoComplete="off" />
           <Button size="sm" variant="tinted" type="submit">{t('Restore')}</Button>
         </form>
-        : <button type="button" className="ob-link" onClick={() => setRestoring(true)}>{t('I have a recovery code')}</button>}
+        : <button type="button" className="ob-link" onClick={() => setRestoring(true)}>{t('I have a recovery code')}</button>)}
     </div>}
   </div>
 }

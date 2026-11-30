@@ -78,12 +78,11 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
 
 describe('Settings with password sign-in', () => {
-  it('a signed-in browser gets a Password row in Account — and none on an instance without it', async () => {
+  it('does not expose the legacy password row, regardless of the old server setting', async () => {
     const page = mount(<Settings page="account" />)
     await settle()
     const account = section(page, 'Account')
-    expect(titles(account)).toContain('Password')
-    expect(rowByTitle(account, 'Password').textContent).toContain('Not set. Handy for signing in where passkeys don’t work.')
+    expect(titles(account)).not.toContain('Password')
 
     mocks.config = null
     const off = mount(<Settings page="account" />)

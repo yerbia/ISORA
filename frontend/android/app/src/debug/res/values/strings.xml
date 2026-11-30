@@ -2,6 +2,6 @@
 <resources>
     <!-- Debug-only overrides so the test build shows a distinct name next to the real app.
          Merged over src/main/res for the debug variant only. -->
-    <string name="app_name">Entren.ar (Pruebas)</string>
-    <string name="title_activity_main">Entren.ar (Pruebas)</string>
+    <string name="app_name">Entren.ar</string>
+    <string name="title_activity_main">Entren.ar</string>
 </resources>

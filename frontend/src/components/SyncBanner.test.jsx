@@ -43,8 +43,7 @@ vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../lib/demo.js', () => ({ get DEMO() { return mocks.DEMO } }))
 vi.mock('../lib/api.js', () => ({ webauthnOK: () => mocks.webauthn, passkeyLogin: (...a) => mocks.passkeyLogin(...a) }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))
-// What the connect sheet was opened with is the point; its own form is tested elsewhere.
-vi.mock('../views/MobileOnboarding.jsx', () => ({ ConnectSheet: props => <div className="connect" data-url={props.initialUrl ?? ''} data-again={String(!!props.again)} /> }))
+vi.mock('../views/Login.jsx', () => ({ AccountForm: () => <div className="account-form">Email and Google sign-in</div> }))
 
 const BASE = 'https://gym.example.com'
 const sync = (status, extra = {}) => ({ status, offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: BASE, ...extra })
@@ -78,7 +77,7 @@ const text = () => host.querySelector('.conn-t')?.textContent || null
 const button = () => host.querySelector('button.conn')
 const label = () => host.querySelector('.conn-a')?.textContent || null
 const conn = () => document.documentElement.style.getPropertyValue('--conn')
-const openedConnect = () => { const s = mocks.sheets.at(-1); const r = document.createElement('div'); document.body.appendChild(r); const rr = createRoot(r); act(() => rr.render(s.render(() => {}))); const el = r.querySelector('.connect'); act(() => rr.unmount()); r.remove(); return el }
+const openedSignIn = () => { const s = mocks.sheets.at(-1); const r = document.createElement('div'); document.body.appendChild(r); const rr = createRoot(r); act(() => rr.render(s.render(() => {}))); const found = !!r.querySelector('.account-form'); act(() => rr.unmount()); r.remove(); return found }
 
 describe('connected and in step', () => {
   it('shows nothing, and leaves the page its full height', () => {
@@ -169,25 +168,26 @@ describe('not connected — it says so, and what to do', () => {
     expect(text()).toBe('Your server’s address answered with something other than ISORA (HTTP 200). Your changes are kept here.')
   })
 
-  it('phone refused by its server: "Pair again" opens the connect sheet with the address it had', () => {
+  it('an expired phone session opens sign-in and keeps local changes', () => {
     mocks.MOBILE = true
     mocks.sync = sync('auth', { auth: true, pending: true, lastError: { status: 401, code: 'auth' } })
     render()
-    expect(text()).toBe('Your server no longer accepts this phone. Your changes are kept here.')
-    expect(label()).toBe('Pair again')
+    expect(text()).toBe('Your session has expired. Your changes are kept on this device.')
+    expect(label()).toBe('Sign in')
     act(() => button().click())
-    const sheet = openedConnect()
-    expect(sheet.dataset.url).toBe(BASE)
-    expect(sheet.dataset.again).toBe('true')
+    expect(openedSignIn()).toBe(true)
+    expect(mocks.update).not.toHaveBeenCalled()
   })
 
-  it('a phone an earlier version unpaired has no address left: pairing asks for it', () => {
+  it('a legacy unpaired phone also opens account sign-in', () => {
     mocks.MOBILE = true
     mocks.sync = sync('auth', { auth: true, pending: true, server: null, lastError: { status: 0, code: 'not-paired' } })
     render()
-    expect(text()).toBe('This phone is no longer paired with your server. Your changes are kept here.')
+    expect(text()).toBe('Your session has expired. Your changes are kept on this device.')
+    expect(label()).toBe('Sign in')
     act(() => button().click())
-    expect(openedConnect().dataset.url).toBe('')
+    expect(openedSignIn()).toBe(true)
+    expect(mocks.update).not.toHaveBeenCalled()
   })
 
   it.skip('legacy browser-cookie refusal banner was replaced by Supabase Auth', async () => {
@@ -221,7 +221,7 @@ describe('no server at all', () => {
     const view = connectionView(sync('local', { server: null }), { mobile: true })
     expect(view.banner).toBeNull()
     expect(view.line).toBe('On this phone only, not connected to a server')
-    expect(view.action).toBe('connect')
+    expect(view.action).toBe('signin')
   })
 
   it('a paired phone whose server cannot be reached still hears it', () => {

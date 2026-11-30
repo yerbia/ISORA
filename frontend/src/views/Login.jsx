@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { bootstrapSupabaseSession, supabaseResetPassword, supabaseSignIn, supabaseSignInWithGoogle, supabaseSignUp, supabaseUpdatePassword } from '../lib/api.js'
+import { api, bootstrapSupabaseSession, setRemoteAuth, supabaseResetPassword, supabaseSignIn, supabaseSignInWithGoogle, supabaseSignUp, supabaseUpdatePassword } from '../lib/api.js'
 import { supabase } from '../lib/supabase.js'
 import { MOBILE } from '../lib/mobile.js'
 import { t } from '../lib/i18n.js'
@@ -71,13 +71,15 @@ export function AccountForm({ mode, onMode, onDone }) {
         ? await supabaseSignUp(email.trim(), password, name.trim())
         : await supabaseSignIn(email.trim(), password)
       if (!result.session) { useUI.getState().toast(t('Check your email to confirm your account.')); setBusy(false); return }
+      if (MOBILE) setRemoteAuth('', null)
       const boot = MOBILE
-        ? { user: { id: result.user?.id || result.session.user.id, name: result.user?.user_metadata?.name || result.user?.email?.split('@')[0] || email.split('@')[0] } }
+        ? await api('/api/me')
         : await bootstrapSupabaseSession(result.session)
       // Resolve this browser's local copy against the account copy before syncing. A direct
       // push here made every new browser overwrite or isolate the profile instead of merging it.
       setUser(boot.user, { adopt: true })
       await useStore.getState().adoptProfile(async () => true)
+      await useStore.getState().refreshConfig()
       if (MOBILE) finishMobileAuth?.()
       useUI.getState().toast(t('Welcome, {0}', boot.user.name || email.split('@')[0]))
       onDone?.()
@@ -118,5 +120,5 @@ export default function Login() {
   const wrap = { display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '78vh', textAlign: 'center' }
   if (PERSONAL) return <div className="narrow" style={wrap}>{head}<div className="muted" style={{ marginBottom: 30 }}>{t('Everything stays on this device.')}</div><Button variant="primary" icon="play" onClick={() => setGuest(true)}>{t('Start')}</Button></div>
   if (DEMO) return <div className="narrow" style={wrap}>{head}<div className="muted" style={{ marginBottom: 30 }}>{t('Live demo. Everything stays in this browser.')}</div><Button variant="primary" icon="play" onClick={() => setGuest(true)}>{t('Start the demo')}</Button><div className="dim small" style={{ marginTop: 22 }}><a href={REPO} target="_blank" rel="noopener">{t('Self-host it in a minute →')}</a></div></div>
-  return <div className="narrow" style={wrap}>{head}<div className="muted" style={{ marginBottom: 24 }}>{recovery ? t('Set a new password for your account.') : t('Your workouts. Your weights. Your profile.')}</div>{recovery ? <PasswordRecoveryForm onDone={() => { setRecovery(false); window.location.hash = '#/home'; window.location.reload() }} /> : <AccountForm mode={mode} onMode={setMode} />}{!recovery && canGuest && <Button variant="ghost" className="dim" onClick={() => setGuest(true)}>{t('Continue without account')}</Button>} {!recovery && <div className="dim small" style={{ marginTop: 20, lineHeight: 1.5 }}>{t('Sign in with your email, username and password, or Google.')}</div>}</div>
+  return <div className="narrow" style={wrap}>{head}<div className="muted" style={{ marginBottom: 24 }}>{recovery ? t('Set a new password for your account.') : t('Your workouts. Your weights. Your profile.')}</div>{recovery ? <PasswordRecoveryForm onDone={() => { setRecovery(false); window.location.hash = '#/home'; window.location.reload() }} /> : <AccountForm mode={mode} onMode={setMode} />}{!recovery && canGuest && <Button variant="ghost" className="dim" onClick={() => setGuest(true)}>{t('Continue without account')}</Button>} {!recovery && <div className="dim small" style={{ marginTop: 20, lineHeight: 1.5 }}>{t('Sign in with your email and password, or Google.')}</div>}</div>
 }

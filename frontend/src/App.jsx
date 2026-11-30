@@ -35,7 +35,6 @@ import { WelcomeHost } from './components/Welcome.jsx'
 import TourHost from './components/Tour.jsx'
 import TimerFlash from './components/TimerFlash.jsx'
 import Login from './views/Login.jsx'
-const MobileOnboarding = lazy(() => import('./views/MobileOnboarding.jsx'))
 import Home from './views/Home.jsx'
 const CheckIn = lazy(() => import('./views/CheckIn.jsx'))
 import Plan from './views/Plan.jsx'
@@ -182,13 +181,6 @@ function Shell() {
   // Opened from a device-link QR code (#95): once boot knows who is here, the sheet that redeems
   // it opens by itself — over the sign-in screen, or over the app for a guest or a signed-in
   // browser. Once per visit; closed, the code stays for the sign-in screen's own button.
-  const linkCode = useStore(s => s.linkCode)
-  const linkOffered = useRef(false)
-  useEffect(() => {
-    if (MOBILE || !ready || !linkCode || linkOffered.current) return
-    linkOffered.current = true
-    import('./components/Passkeys.jsx').then(({ openDeviceLinkRedeem }) => openDeviceLinkRedeem()).catch(() => {})
-  }, [ready, linkCode])
   useEffect(() => {
     const onScroll = () => {
       // Modals pins the body while a sheet is open; scrollY is 0 then, not a position.
@@ -231,7 +223,7 @@ function Shell() {
   }, [inWorkout])
   // The chat owns the bottom of the screen as well: its composer sits where the tabs would be.
   // The first-launch card has no tabs either: they changed the route behind it.
-  const onboardingOpen = !embeddedGuest && !MOBILE && ((!S.onboarded && !S.routines.length && !S.workouts.length && !S.active) || S.onboardingOfferLogin)
+  const onboardingOpen = !embeddedGuest && ((!S.onboarded && !S.routines.length && !S.workouts.length && !S.active) || S.onboardingOfferLogin)
   const noTabs = inWorkout || canonical === ROUTES.coach || needsMobileOnboarding || onboardingOpen
 
   const authed = !forceRecovery && (user || isGuest || embeddedGuest)
@@ -252,7 +244,7 @@ function Shell() {
           {/* the rarely opened screens arrive on first use (lazy above); nothing shows while one loads,
               the page already has its header and tab bar */}
           <Suspense fallback={null}>
-          {!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : (
+          {!authed ? <Login /> : (
             <Routes>
               <Route path={ROUTES.home} element={<Home />} />
               {/* Gym check-in — switched off in Settings, the route falls through to the

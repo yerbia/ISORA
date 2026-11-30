@@ -12,7 +12,6 @@ import { MOBILE, shareExport } from '../lib/mobile.js'
 import { syncMedia } from '../lib/media-sync.js'
 import { DEMO } from '../lib/demo.js'
 import { askAddDeviceData, menuSheet } from '../sheets.jsx'
-import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
 import { passwordOn, openPasswordSignIn } from './PasswordAuth.jsx'
 import { Section, Row, Button } from './ui.jsx'
 import { AccountForm } from '../views/Login.jsx'
@@ -94,15 +93,13 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline() } = 
       if (!mobile) return { tone: 'ok', icon: 'cloud', action: null, line: t('All synced'), banner: null }
       // A phone an earlier version unpaired kept no address and no token: nothing refuses it,
       // there is simply nothing to ask.
-      return err.code === 'not-paired'
-        ? { tone: 'bad', icon: 'lock', action: 'pair', line: t('This phone is not connected to a server.'), banner: t('This phone is no longer paired with your server. Your changes are kept here.') }
-        : { tone: 'bad', icon: 'lock', action: 'pair', line: t('The server refuses this phone'), banner: t('Your server no longer accepts this phone. Your changes are kept here.') }
+      return { tone: 'bad', icon: 'lock', action: 'signin', line: t('Sign in'), banner: t('Your session has expired. Your changes are kept on this device.') }
     // 'local': no server at all. On a phone that is a choice that needs no reminder (#454, #369):
     // Settings still says it and offers Connect, the bar stays away. A guest in a browser is on a
     // server it could sign in to, so it still hears that its data stays in this browser.
     default:
       return mobile
-        ? { tone: 'quiet', icon: 'lock', action: 'connect', line: t('On this phone only, not connected to a server'), banner: null }
+        ? { tone: 'quiet', icon: 'lock', action: 'signin', line: t('On this phone only, not connected to a server'), banner: null }
         : { tone: 'quiet', icon: 'lock', action: canSignIn() ? 'signin' : null, line: t('Guest mode: your data lives only in this browser.'), banner: t('Guest mode: your data lives only in this browser.') }
   }
 }
@@ -122,11 +119,10 @@ export async function syncNowWithToast() {
 // A phone whose server refuses it, or that an earlier version unpaired: the connect sheet, with
 // the address it had where it still has one. The same account merges what the phone kept.
 export function pairAgain() {
-  const server = useStore.getState().sync?.server || ''
-  ui().openSheet(close => <ConnectSheet close={close} initialUrl={server} again />)
+  signInAgain()
 }
 export function connectServer() {
-  ui().openSheet(close => <ConnectSheet close={close} />)
+  signInAgain()
 }
 
 // A browser whose session ended, or a guest: the passkey sign-in, and the same account merges
@@ -142,7 +138,6 @@ function SupabaseSignInSheet({ close }) {
 }
 
 export function signInAgain() {
-  if (MOBILE) return
   ui().openSheet(close => <SupabaseSignInSheet close={close} />)
 }
 export async function passkeySignIn() {
@@ -228,12 +223,10 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
     {/* It names the button below it: Try again, or Pair again / Sign in where the server refuses. */}
     <div className="muted small" style={{ marginBottom: 18, lineHeight: 1.5 }}>
       {refused
-        ? (MOBILE
-          ? t('Pair again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.')
-          : t('Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'))
+        ? t('Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.')
         : t('Try again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.')}
     </div>
-    {refused && MOBILE && <><button className="btn primary" disabled={busy} onClick={() => { close(); pairAgain() }}>{t('Pair again')}</button><div style={{ height: 8 }} /></>}
+    {refused && MOBILE && <><button className="btn primary" disabled={busy} onClick={() => { close(); signInAgain() }}>{t('Sign in')}</button><div style={{ height: 8 }} /></>}
     {refused && !MOBILE && canSignIn() && <><button className="btn primary" disabled={busy} onClick={() => { close(); signInAgain() }}>{t('Sign in')}</button><div style={{ height: 8 }} /></>}
     {!refused && <><button className="btn primary" disabled={busy} onClick={retry}>{busy ? t('Syncing…') : t('Try again')}</button><div style={{ height: 8 }} /></>}
     {media > 0 && exportBackupZip
@@ -285,9 +278,7 @@ export function ServerSyncSection({ children }) {
       subtitle={t('Signed in as {0}', user.name)} />
     <Row icon={view.icon} iconTint={TINT[view.tone]} title={view.line} subtitle={sub} className="sync-status" />
     <Row icon="reset" iconTint="var(--acc)" title={busy ? t('Syncing…') : t('Sync now')} onClick={now} />
-    {MOBILE && <Row icon="key" iconTint="var(--orange)" title={t('Cloudflare Access')} accessory="chevron"
-      onClick={() => ui().openSheet(close => <CfAccessSheet close={close} server={sync.server || ''} />)} />}
-    {sync.status === 'auth' && MOBILE && <Row icon="qr" iconTint="var(--indigo)" title={t('Pair again')} subtitle={t('Your changes are kept here, and merged into your account once it is paired again.')} accessory="chevron" onClick={pairAgain} />}
+    {sync.status === 'auth' && MOBILE && <Row icon="person" iconTint="var(--indigo)" title={t('Sign in')} accessory="chevron" onClick={signInAgain} />}
     {/* another account's, kept when this one signed in over a copy that still owed them */}
     <KeptChangesRows />
     {children}
