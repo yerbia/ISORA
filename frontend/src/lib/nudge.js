@@ -8,10 +8,10 @@
 //   WHEN  — at 20:00 on the user's clock, or 2 hours after the reminder when that is later, and
 //           never after 21:30: a nudge is owed from that time until 21:30, once per day.
 //   WHICH — a day is a MISSED day when it has a routine planned (the same plan the reminder
-//           reads, coach week/rotation included) and no workout dated on it. A floating coach
-//           week or rotation names a session every day until it is done, so on such a day the
-//           day right after a workout is a rest day, not a miss — only the second day off in a
-//           row counts. A day you left a note on (lib/day-notes.js: sick, travelling, …) is
+//           reads) and no workout dated on it. An external floating queue names a session every
+//           day until it is done; a managed rotation only does so on its selected training days.
+//           A day without a session after a workout is a rest day, not a miss. A day you left a
+//           note on (lib/day-notes.js: sick, travelling, …) is
 //           excused, never missed: it is not nudged about and does not count towards the back-off.
 //   HOW OFTEN — back-off: the missed days since the last workout are counted (14 days back at
 //           most). After 3 of them the nudge goes quiet until the next workout is logged, so a
@@ -86,7 +86,8 @@ const norm = S => ({
 })
 
 // The routine ids `iso` missed, or [] when it is not a missed day. Each date is asked as if it
-// were today, as the reminder does: a coach week's session is due every day until it is done.
+// were today, as the reminder does: external queue sessions remain due daily; managed rotations
+// are limited to their selected days.
 function missed(S, iso) {
   if (logged(S, iso) || excusedOn(S, iso)) return []
   const ids = effectiveRoutineIds(S, iso, iso)

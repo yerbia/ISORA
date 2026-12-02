@@ -9,6 +9,13 @@ describe('the profile', () => {
     expect(cleanProfile({ name: 'x'.repeat(80) }).name).toHaveLength(40)
   })
 
+  it('normalizes saved rotation weekdays and derives the target from an explicit selection', () => {
+    expect(cleanProfile({ weekTarget: 5, rotationDays: [1, 4, 4, 9] }))
+      .toMatchObject({ weekTarget: 2, rotationDays: [1, 4] })
+    expect(cleanProfile({ weekTarget: 3, rotationDays: [] }))
+      .toMatchObject({ weekTarget: 3, rotationDays: null })
+  })
+
   it('takes the initial of the first name', () => {
     expect(initialOf('namir pad')).toBe('N')
     expect(initialOf('  ')).toBe('')

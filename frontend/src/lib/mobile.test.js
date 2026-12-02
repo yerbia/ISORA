@@ -88,4 +88,17 @@ describe('buildReminderNotifications', () => {
     expect(waiting[0].body).toContain('Legs')            // Tue: weekday plan
     expect(waiting[1].body).toContain('Push')            // Wed: startsOn — the queue takes over
   })
+
+  it('a managed rotation only reminds on days selected by the weekly target', () => {
+    const now = new Date(2026, 8, 7, 7, 0) // Monday
+    const rotation = { id: 'rot', sequence: ['push', 'pull'] }
+    const queue = { ids: ['push', 'pull'], since: 0, startsOn: iso(now), rotationId: 'rot' }
+    const notifications = buildReminderNotifications(state({
+      queue, rotation, profile: { weekTarget: 3, rotationDays: null },
+    }), now)
+    const dates = notifications.map(n => iso(n.schedule.at))
+    expect(dates).toContain('2026-09-07')
+    expect(dates).toContain('2026-09-09')
+    expect(dates).not.toContain('2026-09-08')
+  })
 })

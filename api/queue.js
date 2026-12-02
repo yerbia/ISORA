@@ -3,7 +3,8 @@
 // as a tiny standalone module here (rather than inline in server.js) so it can be unit-tested
 // without booting the whole server. `S.queue` is written by a planner — any API client that PUTs
 // state with a queue (a coaching agent, a script) — or by the frontend's own rotation feature
-// (marked by `rotationId`; see frontend/src/lib/rotation.js). Three rules live here:
+// (marked by `rotationId`; see frontend/src/lib/rotation.js). Managed rotations also schedule
+// their floating sessions on profile.rotationDays (or an even distribution of weekTarget).
 //
 // DONE RULE (shared with the frontend, and the rule a planner has to mirror): a queue session
 // counts as done once a finished workout on its routine exists, started at/after the queue was
@@ -36,6 +37,26 @@ function queueDone(S, id, startsOn) {
   const currentName = (S.routines || []).find(r => r?.id === id)?.name;
   return (S.workouts || []).some(w => routineIdsOf(w).includes(id)
     && ((w.start ?? 0) >= S.queue.since || (S.queue.strict !== true && String(w.d || '') >= startsOn && nameParts(w).includes(currentName))));
+}
+function managedRotation(S) {
+  return !!S.queue?.rotationId && !!S.rotation?.id && S.queue.rotationId === S.rotation.id;
+}
+function rotationDays(S) {
+  const profile = S.profile && typeof S.profile === 'object' ? S.profile : {};
+  const custom = Array.isArray(profile.rotationDays)
+    ? [...new Set(profile.rotationDays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))]
+    : [];
+  if (custom.length) return custom;
+
+  const target = Number(profile.weekTarget);
+  const count = Number.isInteger(target) && target >= 1 && target <= 7 ? target : 0;
+  const order = Array.from({ length: 7 }, (_, i) => (1 + i) % 7);
+  return count ? Array.from({ length: count }, (_, i) => order[Math.floor(i * 7 / count)]) : order;
+}
+function rotationRestDay(S, iso) {
+  if (!managedRotation(S)) return false;
+  const weekday = new Date(iso + 'T12:00:00Z').getUTCDay();
+  return !rotationDays(S).includes(weekday);
 }
 // The calendar date of an instant where the USER is. The frontend's fallback for a missing
 // startsOn is the device's local date of the apply; the closest thing here is the zone the
@@ -72,6 +93,7 @@ function queueNext(S, iso) {
   const pins = Object.entries(S.dayPlan || {}).filter(([d, id]) => d >= iso && remaining.includes(id));
   const here = pins.find(([d]) => d === iso);
   if (here) return here[1];
+  if (rotationRestDay(S, iso)) return null;
   return remaining.find(id => !pins.some(([, id2]) => id2 === id)) ?? null;
 }
 
@@ -100,7 +122,7 @@ export function effectiveRoutineId(S, iso) {
   if (!pin && ov && S.routines?.some(r => r?.id === ov)) return ov;
   const q = queueNext(S, iso);
   if (q) return q;
-  const wd = new Date(iso + 'T12:00:00').getDay();
+  const wd = new Date(iso + 'T12:00:00Z').getUTCDay();
   // The planner's weekday pointers stay hidden on a live queue day even when it has no session for
   // it (every remaining one pinned to another day): those sessions have their days.
   const live = queueLiveOn(S, iso);

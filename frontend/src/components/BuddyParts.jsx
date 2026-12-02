@@ -6,7 +6,7 @@ import { todayISO } from '../lib/format.js'
 import { setsDone, streakWeeks } from '../lib/history.js'
 import { PERSONAL } from '../lib/demo.js'
 import { cleanProfile } from '../lib/profile.js'
-import { KIND, DEFAULT_NAME, cleanBuddy, totalXP, levelOf, gearFor, moodOf, daysBetween, fallbackLine, lineKey } from '../lib/buddy.js'
+import { KIND, DEFAULT_NAME, cleanBuddy, totalXP, levelOf, gearFor, moodOf, daysBetween, fallbackLine, lineKey, sameLine } from '../lib/buddy.js'
 import Buddy from './Buddy.jsx'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
@@ -81,13 +81,22 @@ export function BuddyCard({ doneToday, plannedToday, todayName, facts = {} }) {
     goal: prof.goal || '',
   }
   const key = lineKey(mood, today, context)
-  const previousLine = bud.line?.key === key ? '' : bud.line?.text || ''
+  const previousLine = bud.line?.key === key ? '' : bud.lastLine || bud.line?.text || ''
   const [talking, setTalking] = useState(false)
-  const fallback = fallbackLine(mood, today, { ...context, name: prof.name, previousLine }, getLang())
+  const fallback = bud.lastLineDate === today && bud.lastLineKey === key && bud.line?.key !== key
+    ? bud.lastLine
+    : fallbackLine(mood, today, { ...context, name: prof.name, previousLine }, getLang())
   const line = bud.line?.key === key ? bud.line.text : fallback
     .replace('{0}', prof.name || t('friend'))
     .replace('{1}', todayName || t('Training'))
     .replace('{2}', String(lv.level))
+
+  // Keep the line actually shown (including offline fallbacks) so tomorrow can avoid it too.
+  useEffect(() => {
+    if (bud.kind && line && (bud.lastLine !== line || bud.lastLineDate !== today || bud.lastLineKey !== key)) {
+      setBuddy({ lastLine: line, lastLineDate: today, lastLineKey: key })
+    }
+  }, [bud.kind, bud.lastLine, bud.lastLineDate, bud.lastLineKey, key, line, today])
 
   // the line of the day, written for this mood by the server (api/buddy-line.js)
   useEffect(() => {
@@ -102,7 +111,9 @@ export function BuddyCard({ doneToday, plannedToday, todayName, facts = {} }) {
         streak: context.streak, hour: new Date().getHours(), daysSinceLast, previousLine, ...facts,
       }),
     }).then(r => (r.ok ? r.json() : null)).then(d => {
-      if (d?.line && (!previousLine || String(d.line).trim() !== previousLine.trim())) setBuddy({ line: { key, text: d.line } })
+      if (d?.line && (!previousLine || !sameLine(d.line, previousLine)) && !sameLine(d.line, line)) {
+        setBuddy({ line: { key, text: d.line } })
+      }
     }).catch(() => {})
   }, [key, bud.kind])
 

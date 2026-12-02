@@ -1190,6 +1190,16 @@ describe('nextTrainingDay', () => {
     expect(nextTrainingDay(S, today)).toMatchObject({ iso: startsOn })
     expect(nextTrainingDay(S, today).routine.name).toBe('B')
   })
+
+  it('finds the next selected day in an app-managed rotation, not the next calendar day', () => {
+    const S = base({
+      workouts: [],
+      queue: { ids: ['r1', 'r2'], since: Date.parse('2026-09-07T08:00:00'), startsOn: '2026-09-07', rotationId: 'rot' },
+      rotation: { id: 'rot', sequence: ['r1', 'r2'] },
+      profile: { weekTarget: 3, rotationDays: null },
+    })
+    expect(nextTrainingDay(S, '2026-09-09')).toMatchObject({ iso: '2026-09-11', weekday: 5 })
+  })
 })
 
 describe('pinnedNoteFor', () => {
@@ -1436,6 +1446,20 @@ describe('effectiveRoutineIds — coach queue', () => {
 
   it('without a queue the weekday plan answers as before', () => {
     expect(effectiveRoutineIds(S({ queue: null, week: { 3: ['own'] } }), TODAY, TODAY)).toEqual(['own'])
+  })
+
+  it('only the app-managed queue follows the weekly target, with manual overrides preserved', () => {
+    const managed = S({
+      queue: { ...S().queue, rotationId: 'rot' },
+      rotation: { id: 'rot', sequence: ['d1', 'd2'] },
+      profile: { weekTarget: 3, rotationDays: null },
+    })
+    expect(effectiveRoutineIds(managed, TODAY, TODAY)).toEqual(['d1']) // Wednesday
+    expect(effectiveRoutineIds(managed, '2026-09-10', '2026-09-10')).toEqual([]) // Thursday rest
+    expect(effectiveRoutineIds(managed, '2026-09-11', '2026-09-11')).toEqual(['d1']) // Friday
+    expect(effectiveRoutineIds({ ...managed, dayPlan: { '2026-09-10': 'own' } }, '2026-09-10', '2026-09-10')).toEqual(['own'])
+    expect(effectiveRoutineIds({ ...managed, dayPlan: { '2026-09-10': 'd2' } }, '2026-09-10', '2026-09-10')).toEqual(['d2'])
+    expect(effectiveRoutineIds(S(), '2026-09-10', '2026-09-10')).toEqual(['d1']) // external queue unchanged
   })
 
   // ---- pins: an override naming a queue session re-dates it (lib/queue.js pinState) ----

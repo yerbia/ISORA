@@ -1,14 +1,16 @@
 import { describe, it, expect } from 'vitest'
-import { cleanBuddy, emptyBuddy, totalXP, levelOf, xpForLevel, gearFor, moodOf, daysBetween, fallbackLine, lineKey, LINES, LINES_ES } from './buddy.js'
+import { cleanBuddy, emptyBuddy, totalXP, levelOf, xpForLevel, gearFor, moodOf, daysBetween, fallbackLine, lineKey, sameLine, LINES, LINES_ES } from './buddy.js'
 
 describe('the buddy', () => {
   it('keeps a valid buddy, always called Trino', () => {
-    expect(cleanBuddy({ kind: 'block', name: '  Momo ', born: '2026-10-18', level: 3 })).toEqual({ kind: 'block', name: 'Trino', born: '2026-10-18', level: 3, line: null })
+    expect(cleanBuddy({ kind: 'block', name: '  Momo ', born: '2026-10-18', level: 3 })).toEqual({ kind: 'block', name: 'Trino', born: '2026-10-18', level: 3, line: null, lastLine: '', lastLineDate: null, lastLineKey: '' })
     // one buddy now: an earlier shape or name of your own becomes Trino, keeping its level
     expect(cleanBuddy({ kind: 'drop', name: 'Remi', level: 4 })).toMatchObject({ kind: 'block', name: 'Trino', level: 4 })
     expect(cleanBuddy({ kind: 'block' }).name).toBe('Trino')
     expect(cleanBuddy({ level: -2 })).toEqual(emptyBuddy())
-    expect(cleanBuddy({ kind: 'block', line: { key: 'k', text: 'hi' } }).line).toEqual({ key: 'k', text: 'hi' })
+    expect(cleanBuddy({ kind: 'block', line: { key: 'k', text: 'hi' }, lastLine: 'See you tomorrow.', lastLineDate: '2026-10-18', lastLineKey: '2026-10-18:new' })).toMatchObject({
+      line: { key: 'k', text: 'hi' }, lastLine: 'See you tomorrow.', lastLineDate: '2026-10-18', lastLineKey: '2026-10-18:new'
+    })
   })
 
   it('earns XP for workouts, sets (capped) and records', () => {
@@ -58,5 +60,23 @@ describe('the buddy', () => {
     const first = fallbackLine('hyped', '2026-11-01', context, 'es')
     const next = fallbackLine('hyped', '2026-11-02', { ...context, previousLine: first.replace('{2}', '6') }, 'es')
     expect(first).not.toBe(next)
+  })
+
+  it('avoids showing yesterday’s fallback again in every mood and language', () => {
+    for (const [lang, lines] of [['en', LINES], ['es', LINES_ES]]) {
+      for (const mood of Object.keys(lines)) {
+        const context = { name: 'Alex', session: 'Legs', level: 6, action: 'planned', goal: 'fitness' }
+        const yesterday = fallbackLine(mood, '2026-11-01', context, lang)
+          .replace('{0}', context.name).replace('{1}', context.session).replace('{2}', String(context.level))
+        const today = fallbackLine(mood, '2026-11-02', { ...context, previousLine: yesterday }, lang)
+          .replace('{0}', context.name).replace('{1}', context.session).replace('{2}', String(context.level))
+        expect(sameLine(today, yesterday), `${lang}/${mood}`).toBe(false)
+      }
+    }
+  })
+
+  it('treats capitalization and punctuation variants as the same line', () => {
+    expect(sameLine('¡Tú puedes, Alex!', 'tú PUEDES Alex')).toBe(true)
+    expect(sameLine('Tú puedes, Alex.', 'Hoy puedes, Alex.')).toBe(false)
   })
 })

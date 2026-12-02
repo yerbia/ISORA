@@ -217,7 +217,7 @@ function OnboardingChat() {
     update(s => {
       // the unit they spoke in becomes the app's, before the weigh-in below is written in it
       if (p.unit && p.unit !== s.unit) s.unit = p.unit
-      s.profile = cleanProfile({ ...cleanProfile(s.profile), name: p.name, goal: p.goal, weekTarget: p.daysPerWeek,
+      s.profile = cleanProfile({ ...cleanProfile(s.profile), name: p.name, goal: p.goal, weekTarget: p.daysPerWeek, rotationDays: null,
         heightCm: p.heightCm, experience: p.experience, focus: p.focus, focusAreas: p.focusAreas })
       if (p.weightKg) {
         // in pounds, a kg figure the model rounded comes back a hair off a whole number: snap it

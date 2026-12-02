@@ -87,7 +87,7 @@ describe('Plan — How you train', () => {
     remount()
     expect(selectedMode()).toBe('Rotation')
     expect(headings()).toContain('The loop')
-    expect(headings()).not.toContain('This week')
+    expect(host.querySelectorAll('.rotation-week .rotation-day')).toHaveLength(7)
     expect(host.textContent).toContain('No rotation yet.')
     // the subtitle stops saying "weekly" once you train in a loop
     expect(subtitle()).toBe('Your routines in a loop')
@@ -116,6 +116,15 @@ describe('Plan — How you train', () => {
     pickMode('Rotation')
     expect(mocks.S.queue).toMatchObject({ ids: ['a', 'b'], rotationId: 'r1', startsOn: todayISO() })
     expect(mocks.S.scheduleMode).toBe('rotation')
+  })
+
+  it('spreads the profile target across the week and lets Plan save a custom schedule', () => {
+    mount({ scheduleMode: 'rotation', weekStart: 1, profile: { weekTarget: 3, rotationDays: null } })
+    expect([...host.querySelectorAll('.rotation-day:not(.is-rest)')].map(day => day.dataset.day)).toEqual(['1', '3', '5'])
+    click(host.querySelector('.rotation-day[data-day="4"]'))
+    expect(mocks.S.profile).toMatchObject({ weekTarget: 4, rotationDays: [1, 3, 4, 5] })
+    remount()
+    expect([...host.querySelectorAll('.rotation-day:not(.is-rest)')].map(day => day.dataset.day)).toEqual(['1', '3', '4', '5'])
   })
 
   it('leaving a running loop asks first, then keeps the loop and the weekdays', () => {

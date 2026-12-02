@@ -202,7 +202,7 @@ async function request(url, init, ms) {
 // made a push look accepted by a server "from before revisions" — the change was marked synced
 // and dropped from the queue. It is an error, with the status it came with.
 async function exchange(url, init) {
-  const r = await fetch(url, init)
+  const r = await nativeFetch(url, init)
   let data
   let parsed = true
   try { data = await r.json() } catch { parsed = false }

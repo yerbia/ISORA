@@ -16,6 +16,7 @@ import { Button, Row, Section, Segmented } from '../components/ui.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '../lib/routines.js'
 import { workoutControls } from '../lib/workout-controls.js'
+import { rotationDaysOf, saveRotationDays } from '../lib/rotation-days.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
@@ -256,6 +257,12 @@ function Schedule({ S, update, nav, mode }) {
   const todayDow = new Date().getDay()
   const routineOf = id => S.routines.find(x => x.id === id)
   const dayRoutines = d => [].concat(S.week[d] || []).map(routineOf).filter(Boolean)
+  const rotationDays = rotationDaysOf(S)
+  const toggleRotationDay = d => update(s => {
+    const current = rotationDaysOf(s)
+    if (current.includes(d) && current.length === 1) return
+    saveRotationDays(s, current.includes(d) ? current.filter(day => day !== d) : [...current, d])
+  })
   // One weekday: what is on it at a glance, and a tap to change it (dayAssignSheet picks one
   // routine, several for a combined day, or a rest day).
   // what a day holds, at a glance: the first exercises by name (lib/inbox.js previewOf), as Home shows them
@@ -275,6 +282,23 @@ function Schedule({ S, update, nav, mode }) {
   // is the loop's session, the same rule Home follows (effectiveRoutineIds, history.js).
   const extraRoutines = d => dayRoutines(d).filter(r => !seq.includes(r.id))
   const plannedDays = weekOrder(ws).filter(d => extraRoutines(d).length)
+  const rotationDayRow = d => {
+    const on = rotationDays.includes(d)
+    const extras = extraRoutines(d)
+    const training = on || extras.length > 0
+    const title = on ? t('Rotation') : extras.length ? deriveSessionName(extras.map(r => r.name)) : t('Rest day')
+    return <div key={d} className={'item rotation-day' + (training ? '' : ' is-rest') + (d === todayDow ? ' is-today' : '')}
+      data-day={d} aria-label={t(DAYN[d]) + ': ' + title} {...tappable(() => toggleRotationDay(d))}>
+      <span className={'plan-day-n' + (d === todayDow ? ' today' : '')} aria-hidden="true">{t(DAYS[d])}</span>
+      <span className={'lrow-i' + (training ? '' : ' rest')}><Icon name={on ? 'repeat' : extras.length ? glyphOf(extras[0].emoji) : 'moon'} /></span>
+      <div className="grow">
+        <div className="tt">{title}</div>
+        <div className="ss">{extras.length === 1 ? preview(extras[0]) : extras.length ? routineCount(extras.length) : ''}</div>
+      </div>
+      <Icon name="chevronRight" className="chev" />
+    </div>
+  }
+  const actualTrainingDays = weekOrder(ws).filter(d => rotationDays.includes(d) || extraRoutines(d).length)
   const doneCount = qv ? qv.items.filter(i => i.state === 'done').length : 0
   const stateWord = item => item.state === 'pinned' ? fmtDate(item.on, true)
     : { done: t('Done'), next: t('Up next'), later: t('Later') }[item.state]
@@ -297,6 +321,15 @@ function Schedule({ S, update, nav, mode }) {
       <div className="ico"><Icon name="clipboard" /></div>{t('No routines yet.')}<br />{t('Make one, or grab the starter plan to get going.')}
       <div style={{ marginTop: 12 }}><Button icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button></div>
     </div>}
+
+    {mode === 'rotation' && !external && <section className="rotation-schedule">
+      <h4 className="sec">{t('This week')}</h4>
+      <div className="list rotation-week">{weekOrder(ws).map(rotationDayRow)}</div>
+      <p className="sect-f plan-sum">{[
+        tn('{0} training day', '{0} training days', actualTrainingDays.length),
+        tn('{0} rest day', '{0} rest days', 7 - actualTrainingDays.length),
+      ].join(' · ')}</p>
+    </section>}
 
     {/* A queue payload that arrived unusable: a fix-up, shown whichever way you train. Giving it
         up also gives up S.scheduleMode='rotation', or the loop would sit there with no queue. */}

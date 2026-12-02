@@ -464,11 +464,11 @@ export function bestWeightFor(S, exId, as) {
  * `S.dayPlan[iso]` stays scalar (a routine id, the `'rest'` sentinel, or undefined): the
  * per-date override and Start-time are single-pick. All array-tolerance is on `S.week`.
  *
- * A coach week (`S.queue`, lib/queue.js) has no weekdays: its sessions are done in order, and
- * the first undone one is today's session — so it goes in front of whatever the weekday
- * holds. The planner's own weekday pointers (a week applied before the queue existed) are
- * hidden behind it; routines you planned yourself ride along as a combined day. `today` is a
- * parameter so tests and the reminder builder can pin the clock; the override still wins.
+ * A planner's queue (`S.queue`, lib/queue.js) has no weekdays: its sessions are done in order,
+ * and the first undone one is today's session. The app's own rotation adds the profile's
+ * training-day schedule. In either case it goes in front of whatever the weekday holds; the
+ * planner's own weekday pointers are hidden behind it, while routines you planned yourself ride
+ * along as a combined day. `today` lets tests and reminders pin the clock; overrides still win.
  *
  * An override naming a queue session is a PIN (queue.js): the session is that day's, with the
  * weekday's own routines riding along as on any queue day, and the floating rule skips it on
@@ -487,8 +487,8 @@ export function effectiveRoutineIds(S, iso, today = todayISO()) {
   const own = q || queueLiveOn(S, iso, today) ? weekday.filter(id => !S.queue.ids.includes(id)) : weekday
   return q ? [q, ...own] : own
 }
-export function effectiveRoutines(S, iso) {
-  return effectiveRoutineIds(S, iso).map(id => S.routines.find(r => r.id === id)).filter(Boolean)
+export function effectiveRoutines(S, iso, today = todayISO()) {
+  return effectiveRoutineIds(S, iso, today).map(id => S.routines.find(r => r.id === id)).filter(Boolean)
 }
 export const effectiveRoutineId = (S, iso) => effectiveRoutineIds(S, iso)[0] ?? null
 export const effectiveRoutine = (S, iso) => effectiveRoutines(S, iso)[0] ?? null
@@ -498,7 +498,8 @@ export const effectiveRoutine = (S, iso) => effectiveRoutines(S, iso)[0] ?? null
  *
  * Takes a date string rather than reading the clock so callers and tests agree on "today".
  * A routine with no exercises does not count: starting one lands you in an empty session, so
- * it is not an answer to "what is next" (the same guard TabBar applies before starting). On a
+ * it is not an answer to "what is next" (the same guard TabBar applies before starting). Future
+ * dates are previewed as their own day so managed-rotation training days are respected. On a
  * combined day, any one routine with exercises makes the day trainable.
  * Returns null when the whole week is rest.
  *
@@ -510,7 +511,7 @@ export function nextTrainingDay(S, iso) {
     const d = new Date(iso + 'T12:00:00')
     d.setDate(d.getDate() + i)
     const nextIso = isoOf(d)
-    const routines = effectiveRoutines(S, nextIso)
+    const routines = effectiveRoutines(S, nextIso, nextIso)
     if (routines.some(r => (r.ex || []).length)) {
       return { iso: nextIso, weekday: d.getDay(), routines, routine: routines[0] }
     }

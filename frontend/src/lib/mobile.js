@@ -111,9 +111,9 @@ export function buildReminderNotifications(S, now = new Date()) {
     const iso = isoOf(day)
     // A day you noted as sick or away (lib/day-notes.js) is off the hook, reminder included.
     if (completed.has(iso) || excusedOn(S, iso)) continue
-    // A weekday can hold several routines; name them all, or fall back to a count. Each day is
-    // asked as if it were today: a coach week's next session is due every day until it is done,
-    // so it is reminded every day (the app re-syncs these after every workout and on open).
+    // A weekday can hold several routines; name them all, or fall back to a count. Each date is
+    // asked as if it were today: an external queue stays due daily, while a managed rotation
+    // follows the training days saved in the profile.
     const dayRoutines = effectiveRoutineIds(state, iso, iso).map(id => routines.find(x => x.id === id)).filter(Boolean)
     if (!dayRoutines.length) continue
     const label = dayRoutines.length <= 2 ? dayRoutines.map(r => r.name).join(' + ') : tn('{0} routine', '{0} routines', dayRoutines.length)

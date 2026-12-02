@@ -105,6 +105,21 @@ describe('queueNext', () => {
     const s = S({ workouts: [w({ routineIds: ['d1', 'd2', 'd3'] })] })
     expect(queueNext(s, TODAY, TODAY)).toBeNull()
   })
+
+  it('limits only an app-managed rotation to its training days and honors a pin on a rest day', () => {
+    const managed = S({
+      queue: { ...S().queue, rotationId: 'rot' },
+      rotation: { id: 'rot' },
+      profile: { weekTarget: 3, rotationDays: null },
+    })
+    expect(queueNext(managed, '2026-09-09', '2026-09-09')).toBe('d1') // Wednesday
+    expect(queueNext(managed, '2026-09-10', '2026-09-10')).toBeNull() // Thursday rest
+    expect(queueNext(managed, '2026-09-11', '2026-09-11')).toBe('d1') // Friday
+    expect(queueNext({ ...managed, dayPlan: { '2026-09-10': 'd2' } }, '2026-09-10', '2026-09-10')).toBe('d2')
+
+    const external = { ...managed, queue: { ...managed.queue, rotationId: undefined }, rotation: null }
+    expect(queueNext(external, '2026-09-10', '2026-09-10')).toBe('d1')
+  })
 })
 
 describe('pins — a session given a day (S.dayPlan[iso] = queue routine id)', () => {

@@ -33,6 +33,16 @@ describe('nudgeFor', () => {
     expect(nudgeFor(s, '2026-09-09')).toEqual(['pull'])
   })
 
+  it('does not count the off days between sessions in a managed rotation as missed days', () => {
+    const queue = { ids: ['push', 'pull'], since: 0, startsOn: '2026-09-07', rotationId: 'rot' }
+    const s = S({
+      week: {}, queue, rotation: { id: 'rot', sequence: queue.ids },
+      profile: { weekTarget: 3, rotationDays: null },
+    })
+    expect(nudgeFor(s, '2026-09-10')).toBeNull() // Thursday rest
+    expect(nudgeFor(s, '2026-09-11')).toEqual(['push']) // Friday training day
+  })
+
   // #261: a day with a note on it (sick, travelling, …) is excused, not missed.
   it('leaves a noted day alone, and a noted day does not count towards the back-off', () => {
     const notes = { '2026-09-07': { tag: 'sick', _ts: 1 } }

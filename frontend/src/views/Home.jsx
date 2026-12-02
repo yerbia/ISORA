@@ -27,6 +27,7 @@ import ThemeToggle from '../components/ThemeToggle.jsx'
 import { BuddyCard } from '../components/BuddyParts.jsx'
 import { Avatar, profileSheet, recordsSheet, recordsOf, setText } from '../components/ProfileSheet.jsx'
 import { cleanProfile, greetingFor } from '../lib/profile.js'
+import { rotationDaysOf, rotationHasRestDays } from '../lib/rotation-days.js'
 import EntrenLogo from '../components/EntrenLogo.jsx'
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
@@ -39,6 +40,7 @@ export default function Home() {
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
   const trouble = useConnectionTrouble()
   const [weekOffset, setWeekOffset] = useState(0)
+  const prof = cleanProfile(S.profile)
 
   const today = new Date()
   // A weekday can hold several routines. `todayRoutines` is the whole day; `routine` is the
@@ -56,6 +58,14 @@ export default function Home() {
   const delta = bw && prevBW ? bw.w - prevBW.w : null
 
   const ws = weekStartOf(S)
+  // Resolve the queue before the calendar strip: only an in-app rotation has a weekday cadence.
+  const queue = queueView(S, todayISO())
+  const liveQ = queueOf(S)
+  const rotating = scheduleModeOf(S) === 'rotation'
+  const plannerQueue = !!queue && !liveQ?.rotationId
+  const managedQueue = !!queue && !!S.rotation && liveQ.rotationId === S.rotation.id
+  const showRotationDays = managedQueue && rotationHasRestDays(S)
+  const rotationDays = rotationDaysOf(S)
   // The first day of the shown week. Named for the role, not for Monday — which day that is
   // is the setting.
   const wkStart = new Date(today)
@@ -75,7 +85,10 @@ export default function Home() {
   for (let i = 0; i < 7; i++) {
     const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)
     const iso = isoOf(d)
-    const eff = effectiveRoutineIds(S, iso).length > 0, ovr = S.dayPlan[iso] !== undefined, done = doneDays.has(iso)
+    const previewToday = managedQueue && iso > todayISO() ? iso : undefined
+    const eff = effectiveRoutineIds(S, iso, previewToday).length > 0
+      || (showRotationDays && rotationDays.includes(d.getDay()) && S.dayPlan[iso] !== 'rest')
+    const ovr = S.dayPlan[iso] !== undefined, done = doneDays.has(iso)
     // A day off with a note (#261) reads as excused, not as a plan that went by.
     const dot = done ? ' done' : dayNoteOf(S, iso) ? ' noted' : ovr && eff ? ' ovr' : eff ? ' plan' : ''
     strip.push(<div key={i} className={'wday' + (iso === todayISO() ? ' today' : '')} {...tappable(() => dayOverrideSheet(iso))}>
@@ -84,26 +97,11 @@ export default function Home() {
   const wkEnd = new Date(wkStart); wkEnd.setDate(wkStart.getDate() + 6)
   const wkLabel = weekOffset === 0 ? t('This week') : `${wkStart.getDate()} ${wkStart.toLocaleDateString(dateLocale(), { month: 'short' })} – ${wkEnd.getDate()} ${wkEnd.toLocaleDateString(dateLocale(), { month: 'short' })}`
 
-  // A coach week (S.queue) read through the same tolerant reader QueueRow uses, so a malformed
-  // queue from another client shows the weekday dots, never an empty card.
-  const queue = queueView(S, todayISO())
-  // This card shows one thing or the other — QueueRow for a live queue, or Rotation chosen with
-  // nothing built yet (S.scheduleMode), in which case there is no queue for QueueRow to render and
-  // an empty-state card takes its place. Plan does the same in rotation mode: no weekday grid, only
-  // the days that add a routine the loop does not have (Plan.jsx, "Also on fixed days").
-  const rotating = scheduleModeOf(S) === 'rotation'
-  // A planner-written queue (no rotationId) still names its weekday when it hasn't started yet —
-  // that copy predates rotation and stays as it is. Our own rotation has no weekday of its own
-  // (lib/rotation.js): naming one here — including on the pass's own one-day empty gap (THE
-  // ONE-DAY BOUNDARY, rotation.js) or before a first routine is even added — would be the
-  // fixed-week model leaking into a schedule that was never weekday-based.
-  const liveQ = queueOf(S)
-  const plannerQueue = !!queue && !liveQ?.rotationId
-  // Ownership, not mere presence of a rotationId: a stale id left over from a rebuilt rotation
-  // would otherwise still read as "this app manages it" (lib/rotation.js).
-  const managedQueue = !!liveQ && !!S.rotation && liveQ.rotationId === S.rotation.id
-  // On a rest day, saying when you train next beats leaving the row as a full stop.
-  const next = !S.active && !todayRoutines.length && !(rotating && !plannerQueue) ? nextTrainingDay(S, todayISO()) : null
+  // A planner-written queue (no rotationId) still floats daily and has no calendar strip. An
+  // app-owned rotation uses the profile's selected weekdays; on one of its rest days, saying when
+  // you train next beats leaving the row as a full stop. A rotation with no profile target keeps
+  // the prior queue-only presentation.
+  const next = !S.active && !todayRoutines.length && (!(rotating && !plannerQueue) || (managedQueue && prof.weekTarget > 0)) ? nextTrainingDay(S, todayISO()) : null
   // The streak card's fraction: this calendar week's workouts over the weekdays with a plan, or,
   // in a coach week, the queue's sessions and your own days together (lib/queue.js weekTally).
   const { done: doneThisWeek, planned: plannedPerWeek } = weekTally(S, todayISO())
@@ -128,7 +126,6 @@ export default function Home() {
       : k === 'week' ? d.toLocaleDateString(dateLocale(), { weekday: 'short' }) : d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
   }
   const weighedToday = bw && bw.d === todayISO()
-  const prof = cleanProfile(S.profile)
   const recs = recordsOf(S)
   const left = setsLeft(S.active)
 
@@ -154,15 +151,15 @@ export default function Home() {
     <BuddyCard doneToday={!!doneToday} plannedToday={!!routine && !doneToday} todayName={routine && !doneToday ? todayName : ''}
       facts={{ weekDone: doneThisWeek, lastRecord: recs[0] ? exerciseNameText(exOr(recs[0].exId)) + ' ' + setText(recs[0].set, S.unit) : null }} />
 
-    {/* The week as a row of story circles: ringed when planned, filled when done, today bold.
-        A coach week or a rotation runs by order, not by weekday, so its progress row stands in
-        for the circles (components/QueueRow.jsx). */}
-    {rotating ? <div className="card">
+    {/* A planner queue runs by order, not weekday, so its progress row stands in for the circles.
+        An app-owned rotation shows the circles too when the profile schedules rest days. */}
+    {rotating && <div className="card">
       {queue ? <QueueRow S={S} today={todayISO()} onStart={onQueueStart} managed={managedQueue} /> : <div className="empty">
         {t('No rotation yet. Add routines to it in Plan.')}
         <div style={{ marginTop: 10 }}><Button size="sm" variant="tinted" onClick={() => nav('/plan')}>{t('Set up in Plan')}</Button></div>
       </div>}
-    </div> : <div className="stories">
+    </div>}
+    {(!rotating || showRotationDays) && <div className="stories">
       <div className="stories-head">
         <button className="iconbtn sm" onClick={() => setWeekOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
         <span className="stories-lbl">{wkLabel}</span>

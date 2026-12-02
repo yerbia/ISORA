@@ -634,12 +634,12 @@ body.ob-open{position:fixed;inset-inline:0;width:100%;overflow:hidden}
 .list.grouped .item .ss{font-size:13px}
 
 /* Plan: today's row marked, rest days quiet, the week summed up */
-.plan-day.is-today .plan-day-n{color:var(--acc)}
-.plan-day.is-today .tt::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-inline-start:7px;vertical-align:middle}
-.plan-day.is-rest .tt{color:var(--label-2);font-weight:500}
-.plan-day.is-rest .lrow-i{background:var(--surface-2);color:var(--label-3)}
-.plan-day .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plan-day .grow{min-width:0}
+.plan-day.is-today .plan-day-n,.rotation-day.is-today .plan-day-n{color:var(--acc)}
+.plan-day.is-today .tt::after,.rotation-day.is-today .tt::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-inline-start:7px;vertical-align:middle}
+.plan-day.is-rest .tt,.rotation-day.is-rest .tt{color:var(--label-2);font-weight:500}
+.plan-day.is-rest .lrow-i,.rotation-day.is-rest .lrow-i{background:var(--surface-2);color:var(--label-3)}
+.plan-day .ss,.rotation-day .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan-day .grow,.rotation-day .grow{min-width:0}
 .plan-sum{color:var(--label-2);font-weight:500}
 .progline .progline-iso{flex:none;margin:-6px 2px -6px -4px}
 

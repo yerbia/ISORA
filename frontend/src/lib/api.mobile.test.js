@@ -4,12 +4,30 @@
    before touching Capacitor's local asset server; an existing legacy pairing still uses HTTP. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+const native = vi.hoisted(() => ({
+  enabled: false,
+  request: vi.fn()
+}))
+
 vi.mock('./mobile.js', () => ({ MOBILE: true }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: {
+    isNativePlatform: () => native.enabled,
+    getPlatform: () => 'android'
+  },
+  CapacitorHttp: { request: native.request }
+}))
 
 import { api, beacon, setRemoteAuth } from './api.js'
 import { supabase } from './supabase.js'
 
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); setRemoteAuth('', null) })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  setRemoteAuth('', null)
+  native.enabled = false
+  native.request.mockReset()
+})
 
 describe('api() on the phone build', () => {
   it('without a Supabase session it refuses with auth (401) and never calls fetch', async () => {
@@ -38,6 +56,25 @@ describe('api() on the phone build', () => {
     await expect(api('/api/admin/coach')).resolves.toEqual({ enabled: true })
     expect(fetch.mock.calls[0][0]).toBe('https://entren.ar/api/admin/coach')
     expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer SUPABASE-TOKEN')
+  })
+
+  it('on a native phone, sends API requests through Capacitor HTTP instead of WebView fetch', async () => {
+    native.enabled = true
+    native.request.mockResolvedValue({ status: 200, data: '{"enabled":true}' })
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+      data: { session: { access_token: 'SUPABASE-TOKEN', user: { id: 'u1' } } }, error: null
+    })
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+
+    await expect(api('/api/admin/coach')).resolves.toEqual({ enabled: true })
+
+    expect(native.request).toHaveBeenCalledWith(expect.objectContaining({
+      url: 'https://entren.ar/api/admin/coach',
+      method: 'GET',
+      headers: expect.objectContaining({ Authorization: 'Bearer SUPABASE-TOKEN' })
+    }))
+    expect(fetch).not.toHaveBeenCalled()
   })
 })
 

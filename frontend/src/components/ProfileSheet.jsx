@@ -106,7 +106,7 @@ function ProfileSheet({ close }) {
 
     <h2 className="sect-t pf-h">{t('Workouts a week')}</h2>
     <div className="pf-chips">
-      {[1, 2, 3, 4, 5, 6, 7].map(n => <button type="button" key={n} className={'pf-chip num' + (p.weekTarget === n ? ' on' : '')} onClick={() => save({ weekTarget: p.weekTarget === n ? 0 : n })}>{n}</button>)}
+      {[1, 2, 3, 4, 5, 6, 7].map(n => <button type="button" key={n} className={'pf-chip num' + (p.weekTarget === n ? ' on' : '')} onClick={() => save({ weekTarget: p.weekTarget === n ? 0 : n, rotationDays: null })}>{n}</button>)}
     </div>
     <p className="sect-f">{t('Home shows how far along the week you are.')}</p>
   </div>

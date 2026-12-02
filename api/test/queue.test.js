@@ -25,6 +25,24 @@ test('queue: returns the first not-done session once startsOn is reached', () =>
   assert.equal(effectiveRoutineId(S, '2026-09-08'), 'r1'); // still first undone, any later day
 });
 
+test('managed rotations use profile training days for reminders; external queues still float daily', () => {
+  const managed = {
+    ...base,
+    queue: { ids: ['r1', 'r2'], since: 1000, startsOn: '2026-09-07', rotationId: 'rot' },
+    rotation: { id: 'rot', sequence: ['r1', 'r2'] },
+    profile: { weekTarget: 3, rotationDays: null },
+  };
+  assert.equal(effectiveRoutineId(managed, '2026-09-09'), 'r1'); // Wednesday
+  assert.equal(effectiveRoutineId(managed, '2026-09-10'), null); // Thursday rest
+  assert.equal(effectiveRoutineId(managed, '2026-09-11'), 'r1'); // Friday
+  assert.equal(effectiveRoutineId({ ...managed, dayPlan: { '2026-09-10': 'r2' } }, '2026-09-10'), 'r2');
+  assert.equal(effectiveRoutineId({
+    ...managed,
+    queue: { ...managed.queue, rotationId: undefined },
+    rotation: null,
+  }, '2026-09-10'), 'r1');
+});
+
 test('queue: waiting for startsOn falls back to the weekday answer', () => {
   const S = {
     ...base,

@@ -49,7 +49,7 @@ afterEach(() => {
 })
 
 const setS = (over = {}) => useStore.setState(s => ({
-  S: { ...s.S, routines, week: {}, dayPlan: {}, workouts: [], active: null, queue: queue(), rotation: null, scheduleMode: null, ...over }, user: null,
+  S: { ...s.S, routines, week: {}, dayPlan: {}, workouts: [], active: null, queue: queue(), rotation: null, scheduleMode: null, profile: { weekTarget: 0, rotationDays: null }, ...over }, user: null,
 }))
 const mount = () => act(() => root.render(<Home />))
 const chips = () => [...host.querySelectorAll('.queue .chip')]
@@ -228,6 +228,25 @@ describe('Home — coach week progress row', () => {
     mount()
     expect(host.querySelector('.queue')).toBeNull()
     expect(host.querySelectorAll('.wday').length).toBe(7)
+  })
+})
+
+describe('Home — managed rotation rest days', () => {
+  it('shows the next rotation session on the next selected day and leaves today as rest', () => {
+    const tomorrow = daysFromToday(1)
+    const weekday = new Date(tomorrow + 'T12:00:00').getDay()
+    setS({
+      queue: queue({ rotationId: 'rot' }),
+      rotation: { id: 'rot', sequence: ['d1', 'd2', 'd3'] },
+      scheduleMode: 'rotation',
+      profile: { weekTarget: 1, rotationDays: [weekday] },
+    })
+    mount()
+    expect(host.querySelectorAll('.week .wday')).toHaveLength(7)
+    expect(todayTitle()).toBe('Rest day')
+    expect(host.querySelector('.today-hero .th-sub').textContent).toContain('US W1 D1')
+    expect(status()).toBe('Next: US W1 D1')
+    expect(chips()[0].className).toBe('chip')
   })
 })
 

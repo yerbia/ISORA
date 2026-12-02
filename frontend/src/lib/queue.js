@@ -1,7 +1,8 @@
 // The floating coach week (`S.queue`): the week's sessions are an ordered list, and the first
-// one not done yet is "today's session" on whatever day you next train. No weekday is attached
-// to any of them — the weekday model (`S.week` / `S.dayPlan`) stays for the routines you plan
-// yourself, and effectiveRoutineIds (history.js) puts the two side by side.
+// one not done yet is "today's session" on whatever day you next train. A queue written by a
+// planner has no weekday; the app's own rotation also observes the training days in profile.
+// The weekday model (`S.week` / `S.dayPlan`) stays for routines you plan yourself, and
+// effectiveRoutineIds (history.js) puts the two side by side.
 //
 //   S.queue = null | {
 //     ids:      string[]      routine ids in slot order = the week's sessions
@@ -41,6 +42,7 @@
 // workout from a past week that happens to carry this week's name must never count.
 
 import { isoOf, weekKey, weekStartOf } from './format.js'
+import { isManagedRotationRestDay } from './rotation-days.js'
 
 const routineIdsOf = w => (Array.isArray(w.routineIds) ? w.routineIds : (w.routineId ? [w.routineId] : []))
 const nameParts = w => String(w.name || '').split(' + ')
@@ -84,8 +86,9 @@ export function queueRemaining(S) {
 
 /**
  * The queue's answer for a date: the next undone session, on exactly one day — today, or
- * `startsOn` while that is still ahead (Home's "next week is waiting"). Every other date gets
- * null, so the calendar and the reminders do not paint the same session onto every day.
+ * `startsOn` while that is still ahead (Home's "next week is waiting"). A managed rotation skips
+ * its configured rest days unless a session is pinned there. Every other date gets null, so the
+ * calendar and the reminders do not paint the same session onto every day.
  * Dates are compared as ISO strings; `today` is passed in so callers and tests agree on it.
  */
 export function queueNext(S, iso, today) {
@@ -95,7 +98,10 @@ export function queueNext(S, iso, today) {
   // asks for thirty dates in a row, so the done-scan runs only for the one that can match.
   const on = today > q.startsOn ? today : q.startsOn
   if (iso !== on) return null
-  return nextOn(S, queueRemaining(S), on, today)
+  const remaining = queueRemaining(S)
+  const pins = activePins(S, remaining, today)
+  if (!pins.some(pin => pin.iso === on) && isManagedRotationRestDay(S, on)) return null
+  return nextOn(S, remaining, on, today)
 }
 
 /** Active pins, `[{ iso, id }]`: dayPlan entries naming a session still to do, dated today or later. */

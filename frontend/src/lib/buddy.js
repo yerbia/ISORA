@@ -3,7 +3,7 @@
 export const KIND = 'block'
 export const KIND_COLOR = 'var(--acc)'
 export const DEFAULT_NAME = 'Trino'
-export const emptyBuddy = () => ({ kind: null, name: '', born: null, level: 1, line: null })
+export const emptyBuddy = () => ({ kind: null, name: '', born: null, level: 1, line: null, lastLine: '', lastLineDate: null, lastLineKey: '' })
 export function cleanBuddy(b) {
   const o = b && typeof b === 'object' ? b : {}
   const kind = typeof o.kind === 'string' && o.kind ? KIND : null
@@ -11,7 +11,10 @@ export function cleanBuddy(b) {
   const lvl = Number(o.level)
   const line = o.line && typeof o.line === 'object' && typeof o.line.text === 'string' && typeof o.line.key === 'string'
     ? { key: o.line.key.slice(0, 120), text: o.line.text.slice(0, 200) } : null
-  return { kind, name, born: typeof o.born === 'string' ? o.born : null, level: Number.isInteger(lvl) && lvl >= 1 ? lvl : 1, line }
+  const lastLine = typeof o.lastLine === 'string' ? o.lastLine.slice(0, 200) : ''
+  const lastLineDate = typeof o.lastLineDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.lastLineDate) ? o.lastLineDate : null
+  const lastLineKey = typeof o.lastLineKey === 'string' ? o.lastLineKey.slice(0, 120) : ''
+  return { kind, name, born: typeof o.born === 'string' ? o.born : null, level: Number.isInteger(lvl) && lvl >= 1 ? lvl : 1, line, lastLine, lastLineDate, lastLineKey }
 }
 export const XP_WORKOUT = 40
 export const XP_PER_SET = 2
@@ -151,6 +154,10 @@ const contextTags = context => new Set([
 ].filter(Boolean))
 const stableHash = value => [...String(value)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
 const CONTEXT_WEIGHT = 120
+export const sameLine = (a, b) => {
+  const normalize = value => String(value || '').normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, ' ').trim()
+  return !!normalize(a) && normalize(a) === normalize(b)
+}
 const renderedLine = (line, context) => String(line)
   .replace('{0}', context.name || context.userName || 'friend')
   .replace('{1}', context.session || 'Training')
@@ -167,7 +174,7 @@ export function fallbackLine(mood, isoDate, context = {}, lang = 'en') {
   }).sort((a, b) => b.score - a.score)
   // Context should influence the tone, not lock a levelled-up buddy to one line forever.
   // Keep the daily choice stable across renders, while excluding yesterday's rendered line.
-  const choice = choices.find(({ i }) => !previous || (list[i] !== previous && renderedLine(list[i], context) !== previous)) || choices[0]
+  const choice = choices.find(({ i }) => !previous || (!sameLine(list[i], previous) && !sameLine(renderedLine(list[i], context), previous))) || choices[0]
   return list[choice?.i || 0]
 }
 export const lineKey = (mood, isoDate, context = {}) =>

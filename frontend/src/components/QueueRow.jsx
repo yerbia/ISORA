@@ -4,9 +4,10 @@ import { fmtDate } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 
-// Home's progress row for a coach week (S.queue) — it stands in for the seven weekday dots
-// while a planner-written queue runs the week, because its sessions have no weekday: they are done in
-// order, on whatever days you train. One chip per session in slot order; the next undone one
+// Home's progress row for a queue (S.queue) — it stands in for the seven weekday dots while a
+// planner-written queue runs the week, because its sessions have no weekday. An in-app rotation
+// keeps its calendar strip when the profile schedules rest days. One chip per session in slot order;
+// the next undone one
 // is lit, and any undone chip starts its own routine, in whatever order the day calls for. A
 // done chip is inert: that session is logged. A session pinned to another day (the day sheet,
 // S.dayPlan) is not lit and wears its day instead of a state word — it still starts on a tap.
@@ -43,7 +44,7 @@ export default function QueueRow({ S, today, onStart, managed }) {
         keeps .chip's capitals, so it reads "Seg., 12 out." and not "seg." in Portuguese. */}
     {/* three chips do not fit one phone row and .chips hides its scrollbar — wrap instead */}
     <div className="chips" style={{ flexWrap: 'wrap' }}>
-      {v.items.map((i, n) => <button key={n} className={'chip' + (i.state === 'next' ? ' on' : '')}
+      {v.items.map((i, n) => <button key={n} className={'chip' + (i.state === 'next' && (!managed || shownToday) ? ' on' : '')}
         disabled={i.state === 'done'} onClick={() => onStart(i.id)}
         style={{ display: 'inline-flex', alignItems: 'center', gap: 5, opacity: i.state === 'done' ? 0.55 : undefined }}>
         {i.state === 'done' && <Icon name="check" />}{i.name}<span className={'dim' + (i.state === 'pinned' ? '' : ' qstate')}>{i.state === 'pinned' ? fmtDate(i.on, true) : word[i.state]}</span>
