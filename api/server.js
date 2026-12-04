@@ -623,11 +623,11 @@ function cookieToken(req) {
 }
 // The session behind a request: { user, exp, bearer } — `bearer` when it came in an Authorization
 // header (a paired phone) rather than the cookie — or null for no valid session at all.
-function sessionOf(req) {
+function sessionOf(req, bearerOnly = false) {
   // The paired mobile app has no cookie jar shared with the API's origin, so it carries the same
   // signed token in an Authorization header instead — same payload, same verification below.
   const auth = req.headers.authorization || '';
-  const cookie = cookieToken(req);
+  const cookie = bearerOnly ? null : cookieToken(req);
   const tok = cookie || (auth.startsWith('Bearer ') ? auth.slice(7).trim() : null);
   if (!tok) return null;
   const payload = verifySig(tok);
@@ -646,6 +646,9 @@ function sessionOf(req) {
 function readSession(req) {
   return sessionOf(req)?.user || null;
 }
+function readBearerSession(req) {
+  return sessionOf(req, true)?.user || null;
+}
 
 // Supabase Auth is the public account system for Entren.ar. The access token is verified against
 // Supabase, then the existing signed cookie keeps the legacy API routes working.
@@ -663,9 +666,13 @@ async function supabaseAuth(req) {
 // used by the mobile/self-hosted paths. Push endpoints accept either so a valid web login can
 // register notifications without requiring a passkey or an old API cookie.
 async function requestUser(req) {
-  const sessionUser = readSession(req);
-  if (sessionUser) return sessionUser;
+  const hasBearer = /^Bearer\s/i.test(req.headers.authorization || '');
   const auth = await supabaseAuth(req);
+  if (!auth) {
+    if (hasBearer) return readBearerSession(req);
+    const sessionUser = readSession(req);
+    if (sessionUser) return sessionUser;
+  }
   const supabaseUser = auth?.user;
   if (!supabaseUser) return null;
   // Supabase is authoritative for web sessions. Do not prefer db.json here: on Vercel it is only
@@ -2390,7 +2397,7 @@ const routes = {
     if (sa?.user?.id === user.id) {
       const { data, error } = await sa.client.from('workout_states').select('state,updated_at').eq('user_id', user.id).maybeSingle();
       if (error) return json(res, 500, { error: error.message });
-      return json(res, 200, { state: data?.state || null, rev: 0 });
+      return json(res, 200, { state: data?.state || null, rev: data?.updated_at ? Date.parse(data.updated_at) || 0 : 0 });
     }
     const state = readStateStrict(user.id);
     if (state === UNREADABLE) { console.error('state file unreadable for', user.id); return json(res, 503, { error: 'state unreadable' }); }
@@ -2424,12 +2431,45 @@ const routes = {
     const sa = await supabaseAuth(req);
     if (sa?.user?.id === user.id) {
       delete body.state.active;
-      const { error } = await sa.client.from('workout_states').upsert({ user_id: user.id, state: body.state, updated_at: new Date().toISOString() });
-      if (error) return json(res, 500, { error: error.message });
+      const { data: current, error: readError } = await sa.client.from('workout_states').select('state,updated_at').eq('user_id', user.id).maybeSingle();
+      if (readError) return json(res, 500, { error: readError.message });
+      const currentRev = current?.updated_at ? Date.parse(current.updated_at) || 0 : 0;
+      if (Number.isFinite(body.baseRev) && body.baseRev !== currentRev) {
+        return json(res, 409, { error: 'conflict', rev: currentRev, wid: null, state: current?.state || {} });
+      }
+      const updatedAt = new Date(Math.max(Date.now(), currentRev + 1)).toISOString();
+      let write;
+      if (current) {
+        write = await sa.client.from('workout_states')
+          .update({ state: body.state, updated_at: updatedAt })
+          .eq('user_id', user.id)
+          .eq('updated_at', current.updated_at)
+          .select('updated_at')
+          .maybeSingle();
+        if (write.error) return json(res, 500, { error: write.error.message });
+        if (!write.data) {
+          const { data: latest, error: latestError } = await sa.client.from('workout_states').select('state,updated_at').eq('user_id', user.id).maybeSingle();
+          if (latestError) return json(res, 500, { error: latestError.message });
+          const latestRev = latest?.updated_at ? Date.parse(latest.updated_at) || 0 : 0;
+          return json(res, 409, { error: 'conflict', rev: latestRev, wid: null, state: latest?.state || {} });
+        }
+      } else {
+        write = await sa.client.from('workout_states')
+          .insert({ user_id: user.id, state: body.state, updated_at: updatedAt })
+          .select('updated_at')
+          .maybeSingle();
+        if (write.error) {
+          if (write.error.code !== '23505') return json(res, 500, { error: write.error.message });
+          const { data: latest, error: latestError } = await sa.client.from('workout_states').select('state,updated_at').eq('user_id', user.id).maybeSingle();
+          if (latestError) return json(res, 500, { error: latestError.message });
+          const latestRev = latest?.updated_at ? Date.parse(latest.updated_at) || 0 : 0;
+          return json(res, 409, { error: 'conflict', rev: latestRev, wid: null, state: latest?.state || {} });
+        }
+      }
       // Coach jobs are file-backed and synchronous; mirror the durable state so they see
       // consent and training data on the next request, including after a process restart.
       try { atomicWrite(stateFile(user.id), JSON.stringify(body.state), 0o600); } catch (e) { console.error('state mirror failed:', e.message); }
-      return json(res, 200, { ok: true, ts: body.state._ts || null });
+      return json(res, 200, { ok: true, ts: body.state._ts || null, rev: Date.parse(updatedAt), wid: null });
     }
     // An object with nothing of the profile in it empties the document with the counter left
     // intact: what lands on disk is `{"_rev":n+1}`, every routine, workout and weigh-in gone, and

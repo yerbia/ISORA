@@ -18,7 +18,7 @@ vi.mock('@capacitor/core', () => ({
   CapacitorHttp: { request: native.request }
 }))
 
-import { api, beacon, setRemoteAuth } from './api.js'
+import { api, beacon, setRemoteAuth, supabaseSignOut } from './api.js'
 import { supabase } from './supabase.js'
 
 afterEach(() => {
@@ -75,6 +75,22 @@ describe('api() on the phone build', () => {
       headers: expect.objectContaining({ Authorization: 'Bearer SUPABASE-TOKEN' })
     }))
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('signs out only this Supabase session on Android', async () => {
+    const signOut = vi.spyOn(supabase.auth, 'signOut').mockResolvedValue({ error: null })
+    await supabaseSignOut()
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' })
+  })
+
+  it('clearing the API cookie does not also sign out Supabase behind the caller', async () => {
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValue({
+      data: { session: { access_token: 'SUPABASE-TOKEN', user: { id: 'u1' } } }, error: null
+    })
+    const signOut = vi.spyOn(supabase.auth, 'signOut').mockResolvedValue({ error: null })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } })))
+    await api('/api/logout', { method: 'POST', body: '{}' })
+    expect(signOut).not.toHaveBeenCalled()
   })
 })
 

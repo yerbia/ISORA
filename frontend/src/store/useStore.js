@@ -1797,8 +1797,8 @@ export const useStore = create((set, get) => {
       try { await api('/api/logout', { method: 'POST', body: '{}' }) } catch (e) { if (!MOBILE) logoutOwed(true) }
       const webReload = !MOBILE && typeof window !== 'undefined' && !/jsdom|happy-dom|node\.js/i.test(navigator.userAgent || '')
       await clearLocalSession({ deferRender: webReload })
-      // Supabase owns the browser OAuth session as well as the API cookie. Clear both before
-      // showing the public screen; otherwise boot can immediately restore the account on reload.
+      // Supabase owns the browser OAuth session as well as the API cookie. Android clears only
+      // this device's Supabase session; web keeps its existing global sign-out behavior.
       try { const { supabaseSignOut } = await import('../lib/api.js'); await supabaseSignOut?.() } catch { /* local sign-out still completes */ }
       // The authenticated tree and the public Login tree have different hook lifecycles. A full
       // web reload avoids rendering them in the same React pass and guarantees that #/home is a

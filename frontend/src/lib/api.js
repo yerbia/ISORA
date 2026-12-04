@@ -94,7 +94,9 @@ export async function supabaseSignInWithGoogle() {
 }
 
 export async function supabaseSignOut() {
-  const { error } = await supabase.auth.signOut()
+  const { error } = MOBILE
+    ? await supabase.auth.signOut({ scope: 'local' })
+    : await supabase.auth.signOut()
   if (error) throw error
 }
 
@@ -135,9 +137,6 @@ export async function api(path, opts) {
   const url = base + path
   const ms = timeout != null ? timeout : (init.method || 'GET').toUpperCase() === 'GET' ? TIMEOUT_GET_MS : TIMEOUT_MS
   const answer = await request(url, Object.assign({}, init, { headers }), ms)
-  // The server route clears its legacy cookie, while cloud Android authenticates with Supabase.
-  // Sign out of both layers so a cloud logout cannot leave the mobile session alive.
-  if (MOBILE && !remoteBase && path === '/api/logout') await supabase.auth.signOut()
   return answer
 }
 
