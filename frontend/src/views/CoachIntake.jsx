@@ -20,6 +20,7 @@ import { requestPlan, disclosure, JOB_ERRORS } from '../lib/coach-api.js'
 import { DEMO, PERSONAL } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
 import { activeProfile } from '../lib/equipment.js'
+import { coachGoalFromProfile, coachExperienceFromProfile } from '../lib/coach-profile.js'
 import Icon from '../components/Icon.jsx'
 import { Button, TextArea } from '../components/ui.jsx'
 import '../coach.css'
@@ -52,6 +53,65 @@ const EQUIPMENT = (() => {
 const QUICK_MIN = [30, 45, 60, 90]
 const toHHMM = min => String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0')
 const fromHHMM = v => { const [h, m] = String(v || '').split(':').map(Number); return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null }
+const COACH_GOALS = new Set(GOALS.map(([goal]) => goal))
+const COACH_EXPERIENCE = new Set(EXPERIENCE.map(([level]) => level))
+function intakeFromState(S) {
+  const saved = S.coach?.profile && typeof S.coach.profile === 'object' ? S.coach.profile : {}
+  const profile = S.profile || {}
+  const rotationDays = Array.isArray(profile.rotationDays)
+    ? [...new Set(profile.rotationDays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))]
+    : []
+  const savedDays = Number(saved.daysPerWeek)
+  const profileDays = Number(profile.weekTarget)
+  const daysPerWeek = rotationDays.length
+    ? rotationDays.length
+    : Number.isInteger(profileDays) && profileDays >= 1 && profileDays <= 7
+      ? profileDays
+      : typeof saved.daysPerWeek === 'number' && Number.isFinite(savedDays) ? savedDays : 3
+  const savedPreferred = Array.isArray(saved.preferredDays)
+    ? [...new Set(saved.preferredDays.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
+    : null
+  const preferredDays = rotationDays.length
+    ? rotationDays.sort((a, b) => a - b)
+    : savedPreferred || [1, 3, 5]
+  const availableEquipment = activeProfile(S)?.equipment
+  const equipmentKnown = Array.isArray(saved.equipment) || Array.isArray(availableEquipment)
+  const goal = coachGoalFromProfile(profile.goal) || (COACH_GOALS.has(saved.goal) ? saved.goal : null)
+  const experience = COACH_EXPERIENCE.has(saved.experience) ? saved.experience : coachExperienceFromProfile(profile.experience)
+  const sessionMin = Number(saved.sessionMin)
+  const hasSaved = field => Object.prototype.hasOwnProperty.call(saved, field)
+  const cleanSessionMin = Number.isFinite(sessionMin) && sessionMin >= 10 ? sessionMin : 60
+  const equipment = (Array.isArray(saved.equipment) ? saved.equipment : availableEquipment || [])
+    .filter(e => EQUIPMENT.includes(e))
+
+  return {
+    profile: {
+      ...saved,
+      goal,
+      experience,
+      daysPerWeek,
+      preferredDays,
+      sessionMin: cleanSessionMin,
+      equipment,
+      limitations: typeof saved.limitations === 'string' ? saved.limitations : '',
+      likes: typeof saved.likes === 'string' ? saved.likes : '',
+      dislikes: typeof saved.dislikes === 'string' ? saved.dislikes : '',
+      notes: typeof saved.notes === 'string' ? saved.notes : ''
+    },
+    answered: {
+      goal: !!goal,
+      experience: !!experience,
+      days: rotationDays.length > 0 || (Number.isInteger(profileDays) && profileDays >= 1 && profileDays <= 7)
+        || (Number.isInteger(savedDays) && savedDays >= 1 && savedDays <= 7),
+      length: Number.isFinite(sessionMin) && sessionMin >= 10,
+      equipment: equipmentKnown,
+      limitations: hasSaved('limitations') && typeof saved.limitations === 'string',
+      likes: hasSaved('likes') && typeof saved.likes === 'string',
+      dislikes: hasSaved('dislikes') && typeof saved.dislikes === 'string',
+      notes: hasSaved('notes') && typeof saved.notes === 'string'
+    }
+  }
+}
 
 export default function CoachIntake() {
   const nav = useNavigate()
@@ -70,18 +130,24 @@ export default function CoachIntake() {
   // changed and CONSENT_VERSION moved) reads the new terms and goes back to the Coach. Without
   // this the redirect from the chat replayed all seven questions and ended in a new plan request.
   const [reconsentOnly] = useState(() => !editing && (forcedConsent || !hasConsent(S)) && !!S.coach?.profile)
-  const STEPS = reconsentOnly ? ['consent'] : [...(needConsent ? ['consent'] : []), 'goal', 'experience', 'days', 'length', 'equipment', 'limits', 'extras']
+  const [initial] = useState(() => intakeFromState(S))
+  const questionSteps = editing ? ['goal', 'experience', 'days', 'length', 'equipment', 'limits', 'extras'] : [
+    ...(!initial.answered.goal ? ['goal'] : []),
+    ...(!initial.answered.experience ? ['experience'] : []),
+    ...(!initial.answered.days ? ['days'] : []),
+    ...(!initial.answered.length ? ['length'] : []),
+    ...(!initial.answered.equipment ? ['equipment'] : []),
+    ...(!initial.answered.limitations ? ['limits'] : []),
+    ...(!initial.answered.likes || !initial.answered.dislikes || !initial.answered.notes ? ['extras'] : [])
+  ]
+  const STEPS = reconsentOnly ? ['consent'] : [...(needConsent ? ['consent'] : []), ...questionSteps]
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [p, setP] = useState(() => ({
-    goal: null, experience: null, daysPerWeek: 3, preferredDays: [1, 3, 5],
-    // A home gym already set up under Settings → Equipment is the best first guess here.
-    sessionMin: 60, equipment: (activeProfile(S)?.equipment || []).filter(e => EQUIPMENT.includes(e)), limitations: '', likes: '', dislikes: '', notes: '',
-    ...(S.coach?.profile || {})
-  }))
+  const [p, setP] = useState(() => initial.profile)
   const set = patch => setP(v => ({ ...v, ...patch }))
 
   if (!coachAvailable(config, user, { demo: DEMO && !PERSONAL, mobile: MOBILE, coachMode })) { nav('/home', { replace: true }); return null }
+  if (!STEPS.length) { nav('/coach', { replace: true }); return null }
 
   const key = STEPS[step]
   const last = step === STEPS.length - 1
@@ -134,7 +200,7 @@ export default function CoachIntake() {
   const dots = STEPS.filter(s => s !== 'consent')
   const dotIndex = dots.indexOf(key)
 
-  return <div className="narrow ob">
+  return <div className="coach-intake narrow ob">
     <div className="ob-top">
       <button className="iconbtn" onClick={back} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       {key !== 'consent' && <div className="ob-dots">
@@ -234,11 +300,11 @@ export default function CoachIntake() {
     </div>
 
     {key !== 'consent' && <div className="ob-foot">
-      <Button variant="primary" style={{ flex: 1 }} disabled={!canNext || busy} icon={last ? 'sparkles' : undefined} onClick={next}>
+      <Button variant="primary" disabled={!canNext || busy} icon={last ? 'sparkles' : undefined} onClick={next}>
         {last ? (editing ? t('Save') : t('Build my plan')) : t('Continue')}
       </Button>
+      {(key === 'goal' || key === 'experience') && !canNext && <div className="ob-hint">{t('Pick one to continue.')}</div>}
     </div>}
-    {(key === 'goal' || key === 'experience') && !canNext && <div className="ob-hint">{t('Pick one to continue.')}</div>}
   </div>
 }
 

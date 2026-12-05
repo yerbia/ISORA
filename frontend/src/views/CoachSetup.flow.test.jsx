@@ -52,6 +52,9 @@ vi.mock('../lib/coach-secrets.js', () => ({
   getApiKey: vi.fn(() => Promise.resolve(null)),
   setApiKey: vi.fn(() => Promise.resolve()),
   clearApiKey: vi.fn(() => Promise.resolve()),
+  secureGet: vi.fn(() => Promise.resolve(null)),
+  secureSet: vi.fn(() => Promise.resolve()),
+  secureRemove: vi.fn(() => Promise.resolve()),
 }))
 vi.mock('../lib/coach-local.js', () => ({
   localModels: vi.fn(() => Promise.resolve({ ok: true, models: [] })),
@@ -116,10 +119,10 @@ describe('CoachSetup — where it runs at all', () => {
   })
 })
 
-describe('CoachSetup — "use my self-hosted openGym"', () => {
+describe('CoachSetup — use the server Coach', () => {
   it('hands the Coach to the server and leaves for the conversation', async () => {
     await mount()
-    await click(rowTitled('Use my self-hosted ISORA'))
+    await click(rowTitled('Use the server Coach'))
     await settle()
     expect(mocks.setCoachLocal).toHaveBeenCalledWith({ mode: 'server' })
     expect(mocks.toast).toHaveBeenCalledWith('The Coach is on')
@@ -129,8 +132,8 @@ describe('CoachSetup — "use my self-hosted openGym"', () => {
   it('an unpaired phone is asked to connect first, and nothing is written', async () => {
     mocks.user = null; mocks.config = null
     await mount()
-    expect(rowTitled('Use my self-hosted ISORA').textContent).toContain('Connect to my server')
-    await click(rowTitled('Use my self-hosted ISORA'))
+    expect(rowTitled('Use the server Coach').textContent).toContain('Sign in')
+    await click(rowTitled('Use the server Coach'))
     expect(mocks.openSheet).toHaveBeenCalledTimes(1)
     expect(mocks.setCoachLocal).not.toHaveBeenCalled()
     expect(mocks.nav).not.toHaveBeenCalled()
@@ -139,7 +142,7 @@ describe('CoachSetup — "use my self-hosted openGym"', () => {
   it('a paired server with no Coach on it refuses, explains, and writes nothing', async () => {
     mocks.config = { coach: { enabled: false } }
     await mount()
-    const row = rowTitled('Use my self-hosted ISORA')
+    const row = rowTitled('Use the server Coach')
     expect(row.textContent).toContain('Your server has no Coach enabled')
     await click(row)
     expect(mocks.setCoachLocal).not.toHaveBeenCalled()
@@ -150,7 +153,7 @@ describe('CoachSetup — "use my self-hosted openGym"', () => {
   it('says it is still asking while the server has not answered yet', async () => {
     mocks.config = null
     await mount()
-    expect(rowTitled('Use my self-hosted ISORA').textContent).toContain('Loading…')
+    expect(rowTitled('Use the server Coach').textContent).toContain('Loading…')
   })
 
   it('Back returns to Settings', async () => {

@@ -75,6 +75,12 @@
 .ob-foot{position:sticky;bottom:calc(58px + var(--sab));padding:30px 0 14px;background:linear-gradient(to top,var(--bg) 58%,transparent);display:flex;gap:10px;margin-top:18px}
 .ob-foot .btn{font-size:17px;padding:15px 18px;border-radius:var(--r-lg)}
 .ob-hint{text-align:center;font-size:13px;color:var(--label-3);margin-top:8px}
+.coach-intake.ob{box-sizing:border-box;height:100dvh;min-height:0;padding:calc(var(--sat) + var(--conn) + 10px) var(--pad) var(--sab)}
+.coach-intake .ob-top{flex:none;margin:0 0 18px}
+.coach-intake .ob-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 0 20px}
+.coach-intake .ob-foot{position:relative;bottom:auto;flex:none;flex-direction:column;gap:6px;margin:0;padding:14px 0 calc(10px + var(--sab));background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.coach-intake .ob-foot .btn{width:100%;flex:none}
+.coach-intake .ob-consent-screen{max-height:none;overflow:visible}
 
 /* ---------- chat ---------- */
 .chat{padding-bottom:40px}

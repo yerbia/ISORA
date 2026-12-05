@@ -27,6 +27,7 @@ result-*
 junit.xml
 coverage/
 frontend/bundle-size.json
+/output/
 
 # Local planning notes
 docs/superpowers/plans/

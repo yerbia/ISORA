@@ -24,7 +24,14 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: true }))
-vi.mock('../lib/coach-secrets.js', () => ({ getApiKey: async () => null, setApiKey: vi.fn(async () => {}), clearApiKey: vi.fn(async () => {}) }))
+vi.mock('../lib/coach-secrets.js', () => ({
+  getApiKey: async () => null,
+  setApiKey: vi.fn(async () => {}),
+  clearApiKey: vi.fn(async () => {}),
+  secureGet: vi.fn(async () => null),
+  secureSet: vi.fn(async () => {}),
+  secureRemove: vi.fn(async () => {}),
+}))
 vi.mock('../lib/coach-local.js', () => ({ localModels: (...a) => mocks.localModels(...a), localForget: vi.fn() }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 

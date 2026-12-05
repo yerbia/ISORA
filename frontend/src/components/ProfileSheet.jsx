@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, dateLocale } from '../lib/i18n.js'
@@ -6,7 +6,8 @@ import { fmtNum, exerciseNameText } from '../lib/format.js'
 import { exOr } from '../lib/exercises.js'
 import { bestSetFor } from '../lib/exercise-history.js'
 import { cleanProfile, initialOf, GOALS, GOAL_NAME, AVATARS, personalRecords } from '../lib/profile.js'
-import { api, apiUpload } from '../lib/api.js'
+import { syncCoachPreferences } from '../lib/coach-profile.js'
+import { api, apiBlob, apiUpload } from '../lib/api.js'
 import { limitsFrom, MB } from '../lib/media-limits.js'
 import { Button, TextField } from './ui.jsx'
 import Icon from './Icon.jsx'
@@ -22,9 +23,42 @@ export function Avatar({ profile, size = 40, onClick, label }) {
   return (
     <Tag className={'avatar' + (p.avatar ? ' pic' : initial ? ' ini' : '')} style={{ '--sz': size + 'px' }}
       onClick={onClick} aria-label={onClick ? label : undefined} aria-hidden={onClick ? undefined : 'true'} type={onClick ? 'button' : undefined}>
-      {p.avatar ? p.avatar : p.photo ? <img className="avatar-photo" src={p.photo} alt="" /> : initial || <Icon name="personCircle" />}
+      {p.avatar ? p.avatar : p.photo ? <AvatarPhoto src={p.photo} fallback={initial || <Icon name="personCircle" />} /> : initial || <Icon name="personCircle" />}
     </Tag>
   )
+}
+
+function AvatarPhoto({ src, fallback }) {
+  const [image, setImage] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    let objectUrl = null
+    if (src !== '/api/profile/avatar') {
+      setImage({ key: src, src })
+      return () => { active = false }
+    }
+
+    apiBlob(src).then(blob => {
+      if (!active) return
+      objectUrl = URL.createObjectURL(blob)
+      setImage({ key: src, src: objectUrl })
+    }).catch(() => {
+      if (active) setImage({ key: src, failed: true })
+    })
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [src])
+
+  const current = image?.key === src ? image : null
+  if (!current || current.failed) return <span className="avatar-photo-fallback" aria-hidden="true">{fallback}</span>
+  return <img className="avatar-photo" src={current.src} alt=""
+    onError={() => {
+      if (current.src.startsWith('blob:')) URL.revokeObjectURL(current.src)
+      setImage({ key: src, failed: true })
+    }} />
 }
 
 function ProfileSheet({ close }) {
@@ -37,7 +71,10 @@ function ProfileSheet({ close }) {
   const [avatarBusy, setAvatarBusy] = useState(false)
   const fileRef = useRef(null)
   const toast = useUI(s => s.toast)
-  const save = patch => update(s => { s.profile = cleanProfile({ ...cleanProfile(s.profile), ...patch }) })
+  const save = patch => update(s => {
+    s.profile = cleanProfile({ ...cleanProfile(s.profile), ...patch })
+    syncCoachPreferences(s.coach?.profile, s.profile, patch)
+  })
   const removeUploadedAvatar = async () => {
     if (p.photo === '/api/profile/avatar') {
       try { await api('/api/profile/avatar', { method: 'DELETE', body: '{}' }) } catch { /* retry on next upload */ }

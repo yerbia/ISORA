@@ -21,13 +21,14 @@ import { setLang } from '../lib/i18n.js'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, user: null, config: null, search: '', nav: vi.fn(), toast: vi.fn() }
+  const state = { S: null, user: null, config: null, search: '', nav: vi.fn(), toast: vi.fn(), pushState: vi.fn() }
   state.snapshot = () => ({
     S: state.S,
     user: state.user,
     config: state.config,
     coachLocal: null,
     update: mut => mut(state.S),
+    pushState: state.pushState,
   })
   return state
 })
@@ -65,6 +66,7 @@ beforeEach(() => {
   mocks.config = { coach: { enabled: true } }
   mocks.search = ''
   mocks.nav.mockReset(); mocks.toast.mockReset()
+  mocks.pushState.mockReset().mockResolvedValue()
   vi.mocked(requestPlan).mockReset().mockResolvedValue({})
   vi.mocked(disclosure).mockReset().mockResolvedValue(null)
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
@@ -353,6 +355,47 @@ describe('CoachIntake — moving around', () => {
 })
 
 describe('CoachIntake — the answers themselves', () => {
+  it('uses the goal, experience and weekly schedule from onboarding and Tu Perfil', async () => {
+    mocks.S.profile = { goal: 'muscle', experience: 'intermediate', weekTarget: 4, rotationDays: [2, 4] }
+    mocks.S.coach = { consent: { agreedAt: '2026-09-01T00:00:00Z', version: CONSENT_VERSION }, profile: null, chat: [] }
+    mount()
+
+    expect(eyebrow()).toBe('Session length')
+    expect(all('.ob-dot')).toHaveLength(4) // only length, equipment, limits and extras remain
+    walkTo('Almost there')
+    cont()
+    await settle()
+
+    expect(mocks.S.coach.profile).toMatchObject({
+      goal: 'muscle', experience: 'regular', daysPerWeek: 2, preferredDays: [2, 4]
+    })
+    expect(mocks.pushState).toHaveBeenCalledTimes(1)
+    expect(requestPlan).toHaveBeenCalledWith(expect.objectContaining({
+      goal: 'muscle', experience: 'regular', daysPerWeek: 2, preferredDays: [2, 4]
+    }))
+  })
+
+  it('uses updated Tu Perfil goal and training days while retaining the Coach-specific experience answer', () => {
+    mocks.search = 'edit=1'
+    mocks.S.profile = { goal: 'fitness', weekTarget: 5, rotationDays: null, experience: 'advanced' }
+    mocks.S.coach = {
+      consent: { agreedAt: '2026-09-01T00:00:00Z', version: CONSENT_VERSION },
+      profile: {
+        goal: 'strength', experience: 'returning', daysPerWeek: 3, preferredDays: [1, 3, 5],
+        sessionMin: 75, equipment: ['barbell'], limitations: '', likes: '', dislikes: '', notes: ''
+      },
+      chat: []
+    }
+    mount()
+
+    expect(host.querySelector('.ob-choice.on').textContent).toContain('General fitness')
+    walkTo('Experience')
+    expect(host.querySelector('.ob-choice.on').textContent).toContain('Coming back after a break')
+    walkTo('Schedule')
+    expect(all('.ob-day').find(b => b.classList.contains('on')).textContent).toBe('5')
+    expect(all('.ob-wd').filter(b => b.classList.contains('on')).map(b => b.textContent)).toEqual(['Mo', 'We', 'Fr'])
+  })
+
   it('preferred days toggle off and back on, and stay in weekday order', () => {
     mount(); walkTo('Schedule')
     const wd = () => all('.ob-wd').filter(b => b.classList.contains('on')).map(b => b.textContent)
@@ -405,9 +448,17 @@ describe('CoachIntake — building the plan', () => {
   it('saves the answers, opens the thread with one intake line, and asks for a plan', async () => {
     mount(); walkTo('Almost there')
     let resolve
-    vi.mocked(requestPlan).mockReturnValue(new Promise(r => { resolve = r }))
+    const persistenceOrder = []
+    mocks.pushState.mockImplementation(async () => { persistenceOrder.push('sync') })
+    vi.mocked(requestPlan).mockImplementation(() => {
+      persistenceOrder.push('request')
+      return new Promise(r => { resolve = r })
+    })
     cont()
+    await settle()
 
+    expect(mocks.pushState).toHaveBeenCalledTimes(1)
+    expect(persistenceOrder).toEqual(['sync', 'request'])
     expect(requestPlan).toHaveBeenCalledTimes(1)
     const sent = vi.mocked(requestPlan).mock.calls[0][0]
     expect(sent).toMatchObject({ goal: 'muscle', experience: 'regular', daysPerWeek: 3, sessionMin: 60 })
