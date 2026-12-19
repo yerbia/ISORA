@@ -23,28 +23,136 @@
   <meta name="twitter:description" content="Planifica rutinas, registra tus entrenamientos y sigue tu progreso con equilibrio entre ejercicio y descanso.">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap');:root{color-scheme:dark;--bg:#07100b;--panel:#0d1a12;--line:#203126;--text:#f3f7f2;--muted:#a9b8ad;--green:#00c853;--green-soft:#a3f36a;--max:1120px}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 75% -10%,#174b2a 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(var(--max),calc(100% - 40px));margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0}.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em}.brand img{width:34px;height:34px;border-radius:10px}.nav{display:flex;align-items:center;gap:22px;color:var(--muted)}.nav a:hover{color:var(--text)}.button{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 20px;background:var(--green);color:#001b09;font-weight:600;box-shadow:0 10px 30px #00c85333; margin-top: 12px;}.button.ghost{background:transparent;color:var(--text);border:1px solid #51725a;box-shadow:none}.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:center;padding:70px 0 96px}.eyebrow{color:var(--green-soft);letter-spacing:.12em;text-transform:uppercase;font-size:14px}.hero h1{font-size:clamp(44px,7vw,84px);line-height:.98;letter-spacing:-.04em;margin:16px 0 24px;max-width:700px}.hero h1 em{color:var(--green-soft);font-style:normal}.hero p{color:var(--muted);font-size:20px;max-width:590px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.hero-art{border:1px solid var(--line);border-radius:34px;padding:30px;background:linear-gradient(145deg,#13261a,#09110c);box-shadow:0 30px 90px #0008}.hero-art img{display:block;width:min(100%,420px);margin:auto;border-radius:24px;box-shadow:0 20px 60px #0009}.section{padding:80px 0;border-top:1px solid var(--line)}.section h2{font-size:clamp(30px,4vw,48px);line-height:1.05;letter-spacing:-.04em;margin:8px 0 14px}.section-intro{color:var(--muted); font-size:18px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}.card{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:22px;padding:24px}.card h3{margin:0 0 8px}.card p{color:var(--muted);margin:0}.download{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:30px}.download .card{min-height:190px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}.status{color:var(--green-soft);font-size:13px;font-weight:800}.footer{padding:30px 0 44px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px}@media(max-width:760px){.wrap{width:min(var(--max),calc(100% - 28px))}.nav a:not(.button){display:none}.hero{grid-template-columns:1fr;gap:36px;padding:56px 0 70px}.hero p{font-size:18px}.grid,.download{grid-template-columns:1fr}.section{padding:60px 0}.footer{display:block}.footer>*+*{display:block;margin-top:10px}}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(circle at 75% -10%,#174b2a 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(var(--max),calc(100% - 40px));margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0}.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em}.brand img{width:34px;height:34px;border-radius:10px}.nav{display:flex;align-items:center;gap:22px;color:var(--muted)}.nav a:hover{color:var(--text)}.button{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 20px;background:var(--green);color:#001b09;font-weight:600;box-shadow:0 10px 30px #00c85333; margin-top: 12px;}.button.ghost{background:transparent;color:var(--text);border:1px solid #51725a;box-shadow:none}.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:64px;align-items:center;padding:70px 0 96px}.eyebrow{color:var(--green-soft);letter-spacing:.12em;text-transform:uppercase;font-size:14px}.hero h1{font-size:clamp(44px,7vw,84px);line-height:.98;letter-spacing:-.04em;margin:16px 0 24px;max-width:700px}.hero h1 em{color:var(--green-soft);font-style:normal}.hero p{color:var(--muted);font-size:20px;max-width:590px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.hero-art{border:1px solid var(--line);border-radius:34px;padding:30px;background:linear-gradient(145deg,#13261a,#09110c);box-shadow:0 30px 90px #0008}.hero-art img{display:block;width:min(100%,420px);margin:auto;border-radius:24px;box-shadow:0 20px 60px #0009}.section{padding:80px 0;border-top:1px solid var(--line)}.section h2{font-size:clamp(30px,4vw,48px);line-height:1.05;letter-spacing:-.04em;margin:8px 0 14px}.section-intro{color:var(--muted); font-size:18px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}.card{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:22px;padding:24px}.card h3{margin:0 0 8px}.card p{color:var(--muted);margin:0}.download{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:30px}.download .card{min-height:190px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}.status{color:var(--green-soft);font-size:13px;font-weight:600}.footer{padding:30px 0 44px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px}@media(max-width:760px){.wrap{width:min(var(--max),calc(100% - 28px))}.nav a:not(.button){display:none}.hero{grid-template-columns:1fr;gap:36px;padding:56px 0 70px}.hero p{font-size:18px}.grid,.download{grid-template-columns:1fr}.section{padding:60px 0}.footer{display:block}.footer>*+*{display:block;margin-top:10px}}
     .entren-logo{display:inline-flex;align-items:baseline;max-width:100%;white-space:nowrap;color:#fff;font-family:Montserrat,sans-serif;font-weight:800; font-size: 25px; letter-spacing:-.035em;line-height:1}.entren-logo-dot{color:#34C759}
     .hero-app-demo{display:flex;flex-direction:column;align-items:flex-end;gap:18px}.phone-mockup{width:min(100%,320px);aspect-ratio:9/15.5;padding:9px;background:#020403;border:1px solid #405446;border-radius:36px;box-shadow:0 26px 70px #0008}.phone-mockup iframe{display:block;width:100%;height:100%;border:0;border-radius:28px;background:#fff}.app-demo-copy{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.app-demo-copy strong{font-size:18px}.app-demo-copy span{max-width:270px;color:var(--muted);font-size:14px}.app-demo-copy .button{margin-top:8px;padding:10px 17px;font-size:14px}
     .nav .button{margin-top:0}.download .card{min-height:190px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}.download-title{display:flex;align-items:center;gap:8px;margin-bottom:8px}.download-title h3{margin:0}.download-separator{color:var(--green-soft);font-size:16px;line-height:1}.download-copy>.button{margin-top:20px}
     @media(max-width:760px){.hero-app-demo{align-items:center}}
+    .trino-art{min-height:390px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .trino-stage{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+    .trino-svg{display:block;width:min(100%,310px);overflow:visible;filter:drop-shadow(0 18px 24px #0005)}
+    .trino-shadow{fill:#0005}
+    .trino-figure{transform-origin:140px 205px;animation:trino-bob 3s ease-in-out infinite}
+    .trino-body{fill:url(#trino-green);stroke:#65e879;stroke-width:3}
+    .trino-shine{fill:#fff;opacity:.19}
+    .trino-limb{fill:#31c85a;stroke:#77f589;stroke-width:2}
+    .trino-eye-white{fill:#fff}
+    .trino-pupil{fill:#10291a;transition:transform .12s ease-out}
+    .trino-mouth{fill:#10291a}
+    .trino-mouth-tooth{fill:#fff}
+    .trino-stage:focus-visible{outline:2px solid var(--green-soft);outline-offset:8px;border-radius:24px}
+    .trino-stage.is-poked .trino-figure{animation:trino-hop .65s ease}
+    .trino-stage.is-poked .trino-arm-right{animation:trino-wave .6s ease-in-out 2}
+    .trino-stage.is-poked .trino-spark{animation:trino-spark .7s ease-out both}
+    .trino-spark{opacity:0;fill:#ffd23f}
+    .trino-message{color:var(--muted);font-size:15px}
+    .feature-heading{margin:42px 0 0;color:var(--green-soft);font-size:14px;letter-spacing:.1em;text-transform:uppercase}
+    .feature-grid{margin-top:18px}
+    .feature-grid .card{min-height:176px}
+    .feature-list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+    .feature-list .card{padding:20px}
+    .feature-list h4{margin:0 0 7px;font-size:16px}
+    .feature-list p{margin:0;color:var(--muted);font-size:14px}
+    .gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:34px}
+    .gallery figure{margin:0;text-align:center}
+    .gallery img{display:block;width:100%;aspect-ratio:430/932;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:24px;background:#fff;box-shadow:0 18px 46px #0006}
+    .gallery figcaption{margin-top:12px;color:var(--muted);font-weight:600}
+    .demo-stage{display:flex;justify-content:center;margin-top:34px}
+    .demo-stage .phone-mockup{width:min(100%,390px)}
+    .demo-note{max-width:520px;margin:20px auto 0;color:var(--muted);text-align:center}
+    .demo-note .button{margin-top:14px}
+    @keyframes trino-bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-12px) rotate(1deg)}}
+    @keyframes trino-hop{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-28px) scale(1.03,.96)}65%{transform:translateY(0) scale(.98,1.03)}}
+    @keyframes trino-wave{0%,100%{transform:rotate(0)}35%,75%{transform:rotate(-30deg)}55%{transform:rotate(18deg)}}
+    @keyframes trino-spark{0%{opacity:0;transform:translateY(8px) scale(.4)}35%{opacity:1}100%{opacity:0;transform:translateY(-24px) scale(1.1)}}
+    @media(prefers-reduced-motion:reduce){.trino-figure,.trino-stage.is-poked .trino-figure,.trino-stage.is-poked .trino-arm-right,.trino-stage.is-poked .trino-spark{animation:none}.trino-spark{display:none}}
+    @media(max-width:900px){.feature-list{grid-template-columns:repeat(2,1fr)}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}}
+    @media(max-width:760px){.trino-art{min-height:320px}.trino-svg{width:min(100%,270px)}.feature-grid,.feature-list,.gallery{grid-template-columns:1fr}.feature-grid .card{min-height:auto}.gallery{max-width:340px;margin-right:auto;margin-left:auto}}
   </style>
 </head>
 <body>
   <header class="wrap top">
     <a class="brand" href="/conoce/" aria-label="Entren.ar"><img src="../icon-180.png" alt=""><span class="entren-logo"><span>Entren</span><span class="entren-logo-dot">.</span><span>ar</span></span></a>
-    <nav class="nav" aria-label="Navegación principal"><a href="#como-funciona">Cómo funciona</a><a href="#descargas">Descargas</a><a class="button" href="/#/inicio">Entrar en la app</a></nav>
+    <nav class="nav" aria-label="Navegación principal"><a href="#como-funciona">Funciones</a><a href="#capturas">Capturas</a><a href="#demo">Demo</a><a href="#descargas">Descargas</a><a class="button" href="/#/inicio">Entrar en la app</a></nav>
   </header>
   <main>
     <section class="wrap hero">
-      <div><div class="eyebrow">Entrenamiento · descanso · equilibrio</div><h1>Entrena mejor. <em>Vive en equilibrio.</em></h1><p>Entren.ar es tu espacio para planificar entrenamientos, registrar cada serie y entender tu progreso sin perder de vista la recuperación.</p><div class="actions"><a class="button" href="#descargas">Descargar la app</a><a class="button ghost" href="/#/inicio">Abrir Entren.ar</a></div></div>
-      <div class="hero-app-demo">
-        <div class="phone-mockup" aria-label="Vista previa de Entren.ar en funcionamiento">
-          <iframe src="/?embed=guest#/inicio" title="Entren.ar en funcionamiento" loading="lazy"></iframe>
-        </div>        
+      <div><div class="eyebrow">Entrenamiento · descanso · equilibrio</div><h1>Entrena mejor. <em>Vive en equilibrio.</em></h1><p>Entren.ar es tu espacio para planificar entrenamientos, registrar cada serie y entender tu progreso sin perder de vista la recuperación.</p><div class="actions"><a class="button" href="#descargas">Descargar la app</a><a class="button ghost" href="/#/inicio">Abrir aplicación web</a></div></div>
+      <div class="hero-art trino-art">
+        <button class="trino-stage" id="trino-hero" type="button" aria-label="Saluda a Trino" aria-pressed="false">
+          <svg class="trino-svg" viewBox="0 0 280 280" role="img" aria-labelledby="trino-title">
+            <title id="trino-title">Trino, tu compañero de entrenamiento</title>
+            <defs><linearGradient id="trino-green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#88f878"/><stop offset=".48" stop-color="#32d65b"/><stop offset="1" stop-color="#13a947"/></linearGradient></defs>
+            <ellipse class="trino-shadow" cx="140" cy="238" rx="76" ry="12"/>
+            <g class="trino-figure">
+              <path class="trino-limb" d="M78 163Q44 153 38 183q-3 15 13 17 20 2 38-17M202 163q34-10 40 20 3 15-13 17-20 2-38-17"/>
+              <g class="trino-arm-right"><path class="trino-limb" d="M198 154q22-23 32-6 7 11-2 23l-17 18"/></g>
+              <rect class="trino-body" x="65" y="75" width="150" height="148" rx="42"/>
+              <path class="trino-shine" d="M83 112q0-20 22-20h48q-35 7-42 38-3 12-15 12-13 0-13-13Z"/>
+              <g id="trino-eyes">
+                <ellipse class="trino-eye-white" cx="113" cy="143" rx="12" ry="15"/><ellipse class="trino-eye-white" cx="167" cy="143" rx="12" ry="15"/>
+                <circle class="trino-pupil" cx="116" cy="144" r="7"/><circle class="trino-pupil" cx="170" cy="144" r="7"/>
+                <circle cx="118" cy="141" r="2.2" fill="#fff"/><circle cx="172" cy="141" r="2.2" fill="#fff"/>
+              </g>
+              <path class="trino-mouth" d="M112 172h56a28 23 0 0 1-56 0Z"/>
+              <path class="trino-mouth-tooth" d="M118 172h44v5q0 4-4 4h-36q-4 0-4-4Z"/>
+              <path class="trino-limb" d="M94 215q-7 18-2 24 5 5 22 3l12-3-3-21M154 218l-3 21 12 3q17 2 22-3 5-6-2-24"/>
+              <path class="trino-spark" d="M48 91l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+              <path class="trino-spark" d="M225 93l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+            </g>
+          </svg>
+          <span class="trino-message" id="trino-message" aria-live="polite">Soy Trino, tu compañero de entrenamiento. ¡Tócame!</span>
+        </button>
       </div>
     </section>
-    <section id="como-funciona" class="section"><div class="wrap"><div class="eyebrow">La aplicación</div><h2>Todo lo importante para entrenar con constancia.</h2><p class="section-intro">Una herramienta para convertir tus objetivos en sesiones que puedes cumplir, medir y ajustar.</p><div class="grid"><article class="card"><h3>Tu plan</h3><p>Organiza rutinas y semanas que se adapten a tu tiempo, tu experiencia y el material que tienes disponible.</p></article><article class="card"><h3>Tu progreso</h3><p>Registra pesos, repeticiones, sesiones y medidas para ver qué está funcionando de verdad.</p></article><article class="card"><h3>Tu enfoque</h3><p>Recibe una orientación clara sobre qué priorizar y cómo equilibrar esfuerzo, volumen y recuperación.</p></article></div></div></section>
+    <section id="como-funciona" class="section"><div class="wrap"><div class="eyebrow">La aplicación</div><h2>Todo lo importante para entrenar con constancia.</h2><p class="section-intro">Una herramienta para convertir tus objetivos en sesiones que puedes cumplir, medir y ajustar.</p><div class="grid"><article class="card"><h3>Tu plan</h3><p>Organiza rutinas y semanas que se adapten a tu tiempo, tu experiencia y el material que tienes disponible.</p></article><article class="card"><h3>Tu progreso</h3><p>Registra pesos, repeticiones, sesiones y medidas para ver qué está funcionando de verdad.</p></article><article class="card"><h3>Tu enfoque</h3><p>Recibe una orientación clara sobre qué priorizar y cómo equilibrar esfuerzo, volumen y recuperación.</p></article></div>
+      <h3 class="feature-heading">Funciones para cada sesión</h3>
+      <div class="grid feature-grid">
+        <article class="card"><h3>Entrenamientos guiados</h3><p>Abre la sesión del día con los pesos anteriores, controla los descansos y reconoce tus récords personales.</p></article>
+        <article class="card"><h3>Progresión con reglas claras</h3><p>Elige progresión lineal, Greyskull LP, doble progresión o tiempo adicional, con objetivos visibles en cada ejercicio.</p></article>
+        <article class="card"><h3>Coach IA opcional</h3><p>Recibe propuestas de planificación o revisión. Tú decides qué aplicar; los cambios no se hacen automáticamente.</p></article>
+        <article class="card"><h3>Mapa muscular</h3><p>Consulta el equilibrio del volumen, la fatiga y la fuerza para entender cómo responde cada grupo muscular.</p></article>
+        <article class="card"><h3>Biblioteca de ejercicios</h3><p>Busca y filtra ejercicios por grupo muscular, tipo o equipamiento; también puedes crear los tuyos.</p></article>
+        <article class="card"><h3>Peso corporal y objetivo</h3><p>Registra tu peso y sigue su evolución junto a una referencia de tu objetivo.</p></article>
+        <article class="card"><h3>Tu año de entrenamiento</h3><p>Visualiza tus sesiones en un mapa de actividad y reconoce rachas, constancia y semanas más tranquilas.</p></article>
+      </div>
+      <h3 class="feature-heading">Y más herramientas para entrenar a tu manera</h3>
+      <div class="feature-list">
+        <article class="card"><h4>Plan semanal flexible</h4><p>Asigna una rutina a cada día y mueve una sesión cuando cambien tus planes, sin rehacer toda la semana.</p></article>
+        <article class="card"><h4>Inicio de semana configurable</h4><p>Elige lunes o domingo y mantén el calendario y los resúmenes alineados con tu semana.</p></article>
+        <article class="card"><h4>Superseries y cardio</h4><p>Organiza superseries y registra actividades de cardio por tiempo, distancia y velocidad.</p></article>
+        <article class="card"><h4>Series por tiempo</h4><p>Registra planchas, suspensiones y otros ejercicios cronometrados con un temporizador para cada serie.</p></article>
+        <article class="card"><h4>Series de calentamiento</h4><p>Separa las series de preparación para que no alteren tus estimaciones de fuerza ni de progresión.</p></article>
+        <article class="card"><h4>Cálculo de discos</h4><p>Consulta cómo distribuir el peso en cada lado de la barra a partir de la carga total.</p></article>
+        <article class="card"><h4>Máximo estimado (1RM)</h4><p>Consulta una estimación basada en tus series exigentes y en el ejercicio registrado.</p></article>
+        <article class="card"><h4>Equilibrio estructural</h4><p>Compara tus levantamientos y detecta qué movimientos podrían necesitar más atención.</p></article>
+        <article class="card"><h4>Esfuerzo por serie</h4><p>Anota el esfuerzo con RIR o RPE, según la escala que prefieras.</p></article>
+        <article class="card"><h4>Edita sesiones guardadas</h4><p>Corrige ejercicios, cargas, series, fecha o duración, e incorpora sesiones que registraste fuera de la app.</p></article>
+        <article class="card"><h4>Imágenes para tus ejercicios</h4><p>Añade una imagen, GIF o vídeo breve a los ejercicios que creaste.</p></article>
+        <article class="card"><h4>Comparte tus rutinas</h4><p>Exporta tus rutinas para compartirlas o imprimirlas, sin incluir tu historial personal.</p></article>
+        <article class="card"><h4>Importa tu historial</h4><p>Trae registros de FitNotes, Strong o Hevy, y datos de peso corporal de una exportación de Apple Health.</p></article>
+        <article class="card"><h4>Pantalla activa durante el entreno</h4><p>Mantén la pantalla encendida mientras realizas una sesión y vuelve al ahorro de energía al terminar.</p></article>
+        <article class="card"><h4>Interfaz en varios idiomas</h4><p>Usa la aplicación en el idioma disponible que prefieras, con soporte para interfaces de derecha a izquierda.</p></article>
+        <article class="card"><h4>Acceso con passkeys</h4><p>Inicia sesión con biometría en los dispositivos compatibles, con opciones alternativas según la configuración del servidor.</p></article>
+        <article class="card"><h4>Diseño personalizable</h4><p>Adapta el tema y el color de acento, con una interfaz coherente en los distintos tamaños de pantalla.</p></article>
+        <article class="card"><h4>Consulta tu entrenamiento con IA</h4><p>Conecta herramientas de IA compatibles para consultar tu historial de entrenamiento cuando la función esté habilitada.</p></article>
+        <article class="card"><h4>Tus datos son tuyos</h4><p>Exporta e importa una copia de tus datos para conservar tu registro y recuperarlo cuando lo necesites.</p></article>
+      </div>
+    </div></section>
+    <section id="capturas" class="section"><div class="wrap"><div class="eyebrow">Capturas de pantalla</div><h2>Entren.ar, por dentro.</h2><p class="section-intro">Vistas reales de la aplicación con datos de ejemplo. Explora el plan, el progreso y el historial.</p>
+      <div class="gallery">
+        <figure><img src="screenshots/inicio.png" alt="Inicio de Entren.ar con Trino y el resumen semanal" loading="lazy" decoding="async" width="430" height="932"><figcaption>Inicio</figcaption></figure>
+        <figure><img src="screenshots/plan.png" alt="Plan semanal con rutinas y días de descanso" loading="lazy" decoding="async" width="430" height="932"><figcaption>Plan semanal</figcaption></figure>
+        <figure><img src="screenshots/progreso.png" alt="Progreso con entrenamientos, racha y actividad" loading="lazy" decoding="async" width="430" height="932"><figcaption>Progreso</figcaption></figure>
+        <figure><img src="screenshots/historial.png" alt="Historial de entrenamientos registrados" loading="lazy" decoding="async" width="430" height="932"><figcaption>Historial</figcaption></figure>
+      </div>
+    </div></section>
+    <section id="demo" class="section"><div class="wrap"><div class="eyebrow">Demo interactiva</div><h2>Prueba la aplicación aquí mismo.</h2><p class="section-intro">Explora la experiencia de Entren.ar con datos de ejemplo. Puedes probarla sin afectar los datos de tu cuenta.</p>
+      <div class="demo-stage"><div class="phone-mockup" aria-label="Demo interactiva de Entren.ar">
+        <iframe src="/?embed=guest#/inicio" title="Demo interactiva de Entren.ar" loading="lazy"></iframe>
+      </div></div>
+      <p class="demo-note">La demo guarda sus datos solo en este navegador. <br><a class="button" href="/?embed=guest#/inicio">Abrir demo en pantalla completa</a></p>
+    </div></section>
     <section id="quienes-somos" class="section"><div class="wrap"><div class="eyebrow">Quiénes somos</div><h2>Una aplicación pensada para acompañarte.</h2><p class="section-intro">Entren.ar nace para hacer que entrenar sea más claro y sostenible: menos ruido, mejores registros y una relación más equilibrada con el esfuerzo. La página y las aplicaciones están evolucionando; aquí iremos publicando novedades, documentación y nuevas formas de usar la plataforma.</p></div></section>
     <section id="descargas" class="section"><div class="wrap"><div class="eyebrow">Descargas</div><h2>Lleva Entren.ar contigo.</h2><p class="section-intro">Instala la aplicación web como PWA o descarga las versiones nativas para Android e Iphone aquí.</p><div class="download"><article class="card"><div class="download-copy"><div class="download-title"><h3>Android</h3><span class="download-separator" aria-hidden="true">·</span><span class="status">Próximamente</span></div><p>Versión nativa para teléfonos Android. El enlace de descarga se habilitará con la primera publicación firmada.</p></div></article><article class="card"><div class="download-copy"><div class="download-title"><h3>iPhone</h3><span class="download-separator" aria-hidden="true">·</span><span class="status">Próximamente</span></div><p>Versión nativa para iPhone. La publicaremos cuando esté disponible.</p></div></article></div></div></section>
   </main>
@@ -64,6 +172,33 @@
         link.textContent = 'Descargar APK para Android'
         description.after(link)
       }
+    }
+  </script>
+  <script>
+    const trinoHero = document.querySelector('#trino-hero')
+    if (trinoHero) {
+      const greeting = document.querySelector('#trino-message')
+      const pupils = trinoHero.querySelectorAll('.trino-pupil')
+      let resetTimer
+      trinoHero.addEventListener('pointermove', event => {
+        const bounds = trinoHero.getBoundingClientRect()
+        const x = Math.max(-2, Math.min(2, (event.clientX - bounds.left - bounds.width / 2) / 28))
+        const y = Math.max(-1.5, Math.min(1.5, (event.clientY - bounds.top - bounds.height / 2) / 35))
+        pupils.forEach(pupil => pupil.setAttribute('transform', `translate(${x} ${y})`))
+      })
+      trinoHero.addEventListener('click', () => {
+        trinoHero.classList.remove('is-poked')
+        void trinoHero.offsetWidth
+        trinoHero.classList.add('is-poked')
+        trinoHero.setAttribute('aria-pressed', 'true')
+        if (greeting) greeting.textContent = '¡Hola! Me alegra acompañarte en tu entrenamiento.'
+        clearTimeout(resetTimer)
+        resetTimer = setTimeout(() => {
+          trinoHero.classList.remove('is-poked')
+          trinoHero.setAttribute('aria-pressed', 'false')
+          if (greeting) greeting.textContent = 'Soy Trino, tu compañero de entrenamiento. ¡Tócame!'
+        }, 1500)
+      })
     }
   </script>
 </body>

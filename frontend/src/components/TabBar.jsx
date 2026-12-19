@@ -26,6 +26,7 @@ export default function TabBar({ onStart }) {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
+  const hold = useRef({ timer: null, held: false })
   // With the connection banner switched off, a sync problem shows as a dot on Home, the tab
   // Settings lives under (#369, #330).
   const trouble = useConnectionTrouble()
@@ -36,7 +37,6 @@ export default function TabBar({ onStart }) {
   const running = !!S.active && cur !== 'workout' && !S.active.editingWorkoutId && !S.active.backfill && S.active.start > 0
   // Hold Start (about half a second) for the routine chooser, the way past today's plan without
   // starting it; the tap that follows the hold does nothing.
-  const hold = useRef({ timer: null, held: false })
   const holdStart = () => {
     const h = hold.current
     h.held = false

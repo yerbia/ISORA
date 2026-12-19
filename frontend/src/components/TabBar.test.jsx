@@ -15,12 +15,14 @@ vi.mock('react-router-dom', () => ({
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-let host, root, originalS, originalUser
+let host, root, originalS, originalUser, originalGuest
 
 beforeEach(() => {
   const store = useStore.getState()
   originalS = store.S
   originalUser = store.user
+  originalGuest = localStorage.getItem('gym_guest')
+  localStorage.removeItem('gym_guest')
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)), user: { id: 1, name: 'test' } })
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -31,11 +33,22 @@ afterEach(() => {
   act(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS, user: originalUser })
+  if (originalGuest === null) localStorage.removeItem('gym_guest')
+  else localStorage.setItem('gym_guest', originalGuest)
 })
 
 const tabs = () => [...host.querySelectorAll('#tabbar button')]
 
 describe('the tab bar across a store write', () => {
+  it('keeps hook order when an embedded visitor becomes a guest', () => {
+    useStore.setState({ user: null })
+    act(() => { root.render(<TabBar onStart={() => {}} />) })
+    expect(host.querySelector('#tabbar')).toBeNull()
+
+    act(() => { useStore.getState().setGuest(true) })
+    expect(tabs()).toHaveLength(5)
+  })
+
   it('keeps the very same buttons instead of rebuilding them every tick', () => {
     act(() => { root.render(<TabBar onStart={() => {}} />) })
     const before = tabs()
